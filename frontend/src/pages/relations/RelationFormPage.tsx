@@ -8,18 +8,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FormError } from "@/components/ui/form";
 import { Input, Select } from "@/components/ui/input";
 import { Checkbox, Textarea } from "@/components/ui/textarea";
-import { api, fieldErrors, type Address, type Contact, type CustomerType, type Relation } from "@/lib/api";
+import { api, fieldErrors, type Address, type Contact, type CustomerType, type InvoiceLanguage, type Relation } from "@/lib/api";
+
+/** Default invoice language for a country; the user can always choose another. */
+const languageFor = (country: string): InvoiceLanguage =>
+  ["NL", "BE", "SR"].includes(country) ? "nl" : ["DE", "AT", "CH", "LI"].includes(country) ? "de" : "en";
 
 interface Form {
   code: string; name: string; is_company: boolean; is_customer: boolean; is_supplier: boolean; customer_type: CustomerType;
-  email: string; invoice_email: string; phone: string; website: string; kvk_number: string; vat_number: string; country: string;
+  email: string; invoice_email: string; phone: string; website: string; kvk_number: string; vat_number: string; country: string; language: InvoiceLanguage;
   payment_term_days: string; iban: string; bic: string; notes: string; tags: string; is_active: boolean;
   addresses: Address[]; contacts: Contact[];
 }
 
 const EMPTY: Form = {
   code: "", name: "", is_company: true, is_customer: true, is_supplier: false, customer_type: "nl", email: "", invoice_email: "",
-  phone: "", website: "", kvk_number: "", vat_number: "", country: "NL", payment_term_days: "", iban: "", bic: "", notes: "",
+  phone: "", website: "", kvk_number: "", vat_number: "", country: "NL", language: "nl", payment_term_days: "", iban: "", bic: "", notes: "",
   tags: "", is_active: true, addresses: [{ kind: "billing", street: "", postal_code: "", city: "", country: "NL" }], contacts: [],
 };
 
@@ -56,7 +60,9 @@ export function RelationFormPage() {
     if (k === "country") {
       // Addresses that still have the old country follow the relation's country.
       const country = String(v).toUpperCase();
-      setF({ ...f, country, addresses: f.addresses.map((a) => (a.country === f.country ? { ...a, country } : a)) });
+      // The invoice language follows the country too, unless it was chosen by hand.
+      const language = f.language === languageFor(f.country) ? languageFor(country) : f.language;
+      setF({ ...f, country, language, addresses: f.addresses.map((a) => (a.country === f.country ? { ...a, country } : a)) });
     } else setF({ ...f, [k]: v });
   };
   const text = (k: keyof Form, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
@@ -100,6 +106,11 @@ export function RelationFormPage() {
               </Field>
               {text("country", { maxLength: 2 })}
             </div>
+            <Field id="r-language" label={t("relations.f.language")} error={e.language} hint={t("relations.languageHint")}>
+              <Select value={f.language} onChange={(x) => set("language", x.target.value as InvoiceLanguage)}>
+                {(["nl", "en", "de"] as InvoiceLanguage[]).map((l) => <option key={l} value={l}>{t(`relations.languages.${l}`)}</option>)}
+              </Select>
+            </Field>
             {text("tags", {}, t("relations.tagsHint"))}
             <Checkbox id="r-active" label={t("relations.f.is_active")} checked={f.is_active} onChange={(v) => set("is_active", v)} />
           </CardContent>

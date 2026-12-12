@@ -154,6 +154,7 @@ export interface LedgerAccount {
   system_role: string | null; is_active: boolean;
 }
 
+export type InvoiceLanguage = "nl" | "en" | "de";
 export type CustomerType = "nl" | "eu_business" | "non_eu" | "private";
 export interface Address { id?: number; kind: "billing" | "delivery"; street: string; postal_code: string; city: string; country: string }
 export interface Contact { id?: number; name: string; function: string; email: string; phone: string }
@@ -163,7 +164,7 @@ export interface RelationListItem {
   tags: string[]; is_active: boolean; anonymized_at: string | null;
 }
 export interface Relation extends RelationListItem {
-  invoice_email: string; website: string; kvk_number: string; payment_term_days: number | null; iban: string;
+  invoice_email: string; website: string; kvk_number: string; payment_term_days: number | null; iban: string; language: InvoiceLanguage;
   bic: string; notes: string; vies_valid: boolean | null; vies_checked_at: string | null; vies_name: string | null;
   vies_address: string | null; created_at: string; updated_at: string; addresses: Address[]; contacts: Contact[];
   has_financial_records: boolean;
@@ -177,3 +178,59 @@ export interface Timeline {
   balance: { receivable_open: string; receivable_overdue: string; payable_open: string; invoiced_this_year: string };
 }
 export interface ImportResult { dry_run: boolean; created: number; updated: number; errors: { row: number; message: string }[] }
+
+// ---- Phase 3 types ----
+export interface Item {
+  id: number; sku: string; name: string; description: string; unit: string; sales_price: string; purchase_price: string;
+  vat_code: string; revenue_account_id: number | null; is_active: boolean; track_stock: boolean; stock_quantity: string;
+  low_stock_threshold: string | null; low_stock: boolean; updated_at: string;
+}
+export interface StockMovement { id: number; movement_date: string; quantity: string; kind: string; reason: string; source_type: string | null; source_id: number | null; created_at: string }
+
+export type InvoiceStatus = "concept" | "final" | "sent" | "partially_paid" | "paid" | "credited";
+export interface InvoiceLine {
+  id?: number; item_id: number | null; description: string; quantity: string; unit: string; unit_price: string;
+  discount_percentage: string; vat_code: string; revenue_account_id: number | null;
+  vat_percentage?: string; net_amount?: string; vat_amount?: string;
+}
+export interface InvoiceListItem {
+  id: number; kind: "invoice" | "credit"; status: InvoiceStatus; number: string | null; relation_id: number; relation_name: string;
+  invoice_date: string; due_date: string; total_net: string; total_vat: string; total_gross: string; amount_paid: string;
+  amount_credited: string; open_amount: string; overdue: boolean; reminder_level: number;
+}
+export interface Payment { id: number; payment_date: string; amount: string; method: string; reference: string; reverses_payment_id: number | null; created_at: string }
+export interface Reminder { id: number; level: number; sent_at: string; emailed_to: string | null; document_id: number | null }
+export interface Invoice extends InvoiceListItem {
+  supply_date: string | null; payment_term_days: number; reference: string; intro_text: string; footer_text: string;
+  template_id: number | null; credited_invoice_id: number | null; credited_invoice_number: string | null; kor_applied: boolean;
+  snapshot: Record<string, unknown> | null; pdf_document_id: number | null; finalized_at: string | null; sent_at: string | null;
+  created_at: string; lines: InvoiceLine[]; payments: Payment[]; reminders: Reminder[]; credit_notes: InvoiceListItem[];
+  vat_texts: string[]; problems: string[];
+}
+export interface InvoiceTemplate {
+  id: number; name: string; is_default: boolean; primary_color: string; font_family: string; show_logo: boolean;
+  header_text: string; footer_text: string; options: Record<string, boolean>;
+}
+export interface ReminderTemplate { level: number; name: string; subject: string; body: string; days_after_due: number }
+export interface CalcResult {
+  lines: { net: string; vat: string; gross: string }[]; per_rate: { code: string; percentage: string; net: string; vat: string }[];
+  net: string; vat: string; gross: string; invoice_texts: string[]; kor: boolean;
+}
+
+/** Raw bytes of an API response (used for in-page PDF rendering; no blob: URLs, which the CSP blocks). */
+export async function fetchBytes(path: string, init?: RequestInit & { json?: unknown }): Promise<ArrayBuffer> {
+  const h = new Headers(init?.headers);
+  if (init?.json !== undefined) h.set("Content-Type", "application/json");
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    const csrf = readCookie("ia_csrf");
+    if (csrf) h.set("X-CSRF-Token", csrf);
+  }
+  const res = await fetch(`/api${path}`, { ...init, method, headers: h, credentials: "same-origin",
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, data?.detail ?? { code: "error", message: "Laden mislukt." });
+  }
+  return res.arrayBuffer();
+}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="addresses">
+  <div class="buyer">
+    {{ buyer.name }}<br>
+    {% if buyer.contact %}{{ L.attn }} {{ buyer.contact }}<br>{% endif %}
+    {{ buyer.street }}<br>{{ buyer.postal_code }} {{ buyer.city }}<br>{{ buyer.country_name }}
+  </div>
+  <table class="meta">
+    <tr><td>{{ L.credit_number if is_credit else L.invoice_number }}</td><td><strong>{{ number }}</strong></td></tr>
+    <tr><td>{{ L.invoice_date }}</td><td>{{ invoice_date }}</td></tr>
+    {% if supply_date and tpl.options.get("show_supply_date", True) %}<tr><td>{{ L.supply_date }}</td><td>{{ supply_date }}</td></tr>{% endif %}
+    {% if not is_credit %}<tr><td>{{ L.due_date }}</td><td>{{ due_date }}</td></tr>{% endif %}
+    {% if is_credit and credited_number %}<tr><td>{{ L.regarding }}</td><td>{{ credited_number }}</td></tr>{% endif %}
+    {% if reference and tpl.options.get("show_reference", True) %}<tr><td>{{ L.your_reference }}</td><td>{{ reference }}</td></tr>{% endif %}
+    {% if buyer.code %}<tr><td>{{ L.customer_number }}</td><td>{{ buyer.code }}</td></tr>{% endif %}
+  </table>
+</div>
+
+<h1>{{ L.credit if is_credit else L.invoice }}</h1>
+{% if is_credit and credited_number %}<div class="text">{{ L.credit_corrects.format(number=credited_number) }}</div>{% endif %}
+{% if intro_text %}<div class="text">{{ intro_text }}</div>{% endif %}
+
+<table class="lines">
+  <thead><tr>
+    {% if tpl.options.get("show_sku") %}<th>{{ L.code }}</th>{% endif %}
+    <th>{{ L.description }}</th>
+    <th class="num">{{ L.quantity }}</th>
+    {% if tpl.options.get("show_unit", True) %}<th>{{ L.unit }}</th>{% endif %}
+    <th class="num">{{ L.price }}</th>
+    {% if show_discount and tpl.options.get("show_discount", True) %}<th class="num">{{ L.discount }}</th>{% endif %}
+    <th class="num">{{ L.vat }}</th>
+    <th class="num">{{ L.amount }}</th>
+  </tr></thead>
+  <tbody>
+  {% for l in lines %}
+    <tr>
+      {% if tpl.options.get("show_sku") %}<td>{{ l.sku }}</td>{% endif %}
+      <td class="desc">{{ l.description }}</td>
+      <td class="num">{{ l.quantity }}</td>
+      {% if tpl.options.get("show_unit", True) %}<td>{{ l.unit }}</td>{% endif %}
+      <td class="num">{{ l.unit_price }}</td>
+      {% if show_discount and tpl.options.get("show_discount", True) %}<td class="num">{{ l.discount }}</td>{% endif %}
+      <td class="num">{{ l.vat_label }}</td>
+      <td class="num">{{ l.net }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr><td>{{ L.total_net }}</td><td class="num">{{ totals.net }}</td></tr>
+  {% for r in per_rate %}
+  <tr><td>{{ L.vat_over.format(label=r.label, net=r.net) }}</td><td class="num">{{ r.vat }}</td></tr>
+  {% endfor %}
+  <tr class="grand"><td>{{ L.total_credit if is_credit else L.total_due }}</td><td class="num">{{ totals.gross }}</td></tr>
+</table>
+
+{% if vat_texts %}<div class="notice">{% for t in vat_texts %}{{ t }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+
+<div class="payment">
+{% if is_credit %}
+  {{ L.credit_settle.format(number=credited_number) }}
+{% else %}
+  {{ L.pay_request.format(amount=totals.gross|e, days=payment_term_days, due=due_date|e, iban=seller.iban|e, name=seller.name|e, number=number|e)|safe }}
+{% endif %}
+</div>
+{% if terms and tpl.options.get("show_terms") %}<div class="terms">{{ terms }}</div>{% endif %}
+{% endblock %}

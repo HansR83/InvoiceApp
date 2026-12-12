@@ -1,4 +1,4 @@
-import { BookUser, ClipboardList, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, User as UserIcon, Users, X } from "lucide-react";
+import { BookUser, FileText, Package, ClipboardList, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, User as UserIcon, Users, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -22,7 +22,9 @@ export function Layout() {
 
   const allItems: NavItem[] = [
     { to: "/", label: t("nav.dashboard"), icon: LayoutDashboard },
+    { to: "/facturen", label: t("nav.invoices"), icon: FileText },
     { to: "/relaties", label: t("nav.relations"), icon: BookUser },
+    { to: "/artikelen", label: t("nav.items"), icon: Package },
     { to: "/instellingen", label: t("nav.settings"), icon: Settings },
     { to: "/gebruikers", label: t("nav.users"), icon: Users, roles: ["admin"] },
     { to: "/auditlog", label: t("nav.audit"), icon: ClipboardList, roles: ["admin", "boekhouder"] },

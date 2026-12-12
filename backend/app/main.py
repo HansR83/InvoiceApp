@@ -12,7 +12,8 @@ from app.config import get_settings
 from app.core.validation import validation_handler
 from app.db import get_db
 from app.deps import require_admin
-from app.routers import audit_log, auth, ledger, relations, settings, users, vat
+import app.services.sales_hooks  # noqa: F401  (registers CRM timeline/balance providers)
+from app.routers import audit_log, auth, invoices, items, ledger, relations, settings, templates, users, vat
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -72,6 +73,9 @@ def create_app() -> FastAPI:
     api.include_router(vat.router)
     api.include_router(ledger.router)
     api.include_router(relations.router)
+    api.include_router(items.router)
+    api.include_router(invoices.router)
+    api.include_router(templates.router)
     app.include_router(api)
     return app
 
