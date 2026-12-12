@@ -154,6 +154,7 @@ export interface LedgerAccount {
   system_role: string | null; is_active: boolean;
 }
 
+export type InvoiceLanguage = "nl" | "en" | "de";
 export type CustomerType = "nl" | "eu_business" | "non_eu" | "private";
 export interface Address { id?: number; kind: "billing" | "delivery"; street: string; postal_code: string; city: string; country: string }
 export interface Contact { id?: number; name: string; function: string; email: string; phone: string }
@@ -163,7 +164,7 @@ export interface RelationListItem {
   tags: string[]; is_active: boolean; anonymized_at: string | null;
 }
 export interface Relation extends RelationListItem {
-  invoice_email: string; website: string; kvk_number: string; payment_term_days: number | null; iban: string;
+  invoice_email: string; website: string; kvk_number: string; payment_term_days: number | null; iban: string; language: InvoiceLanguage;
   bic: string; notes: string; vies_valid: boolean | null; vies_checked_at: string | null; vies_name: string | null;
   vies_address: string | null; created_at: string; updated_at: string; addresses: Address[]; contacts: Contact[];
   has_financial_records: boolean;
@@ -216,12 +217,13 @@ export interface CalcResult {
   net: string; vat: string; gross: string; invoice_texts: string[]; kor: boolean;
 }
 
-export async function fetchBlobUrl(path: string, init?: RequestInit & { json?: unknown }): Promise<string> {
+/** Raw bytes of an API response (used for in-page PDF rendering; no blob: URLs, which the CSP blocks). */
+export async function fetchBytes(path: string, init?: RequestInit & { json?: unknown }): Promise<ArrayBuffer> {
   const h = new Headers(init?.headers);
   if (init?.json !== undefined) h.set("Content-Type", "application/json");
   const method = (init?.method ?? "GET").toUpperCase();
   if (method !== "GET") {
-    const csrf = document.cookie.split("; ").find((c) => c.startsWith("ia_csrf="))?.split("=")[1];
+    const csrf = readCookie("ia_csrf");
     if (csrf) h.set("X-CSRF-Token", csrf);
   }
   const res = await fetch(`/api${path}`, { ...init, method, headers: h, credentials: "same-origin",
@@ -230,5 +232,5 @@ export async function fetchBlobUrl(path: string, init?: RequestInit & { json?: u
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, data?.detail ?? { code: "error", message: "Laden mislukt." });
   }
-  return URL.createObjectURL(await res.blob());
+  return res.arrayBuffer();
 }

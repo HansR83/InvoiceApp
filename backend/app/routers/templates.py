@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
@@ -64,7 +65,7 @@ def update_template(template_id: int, data: TemplateIn, ctx: AuthContext = Depen
     return tpl
 
 
-def sample_document(db: Session) -> dict:
+def sample_document(db: Session, lang: str = "nl") -> dict:
     """Example invoice for the template preview, using the real company details."""
     c = get_company(db)
     seller = {k: getattr(c, k) or "" for k in ("name", "street", "postal_code", "city", "country", "kvk_number",
@@ -78,8 +79,8 @@ def sample_document(db: Session) -> dict:
     return {
         "seller": seller,
         "buyer": {"name": "Voorbeeldklant BV", "contact": "Jan Jansen", "street": "Voorbeeldstraat 1", "postal_code": "1234 AB",
-                  "city": "Utrecht", "country": "NL", "country_name": "Nederland", "vat_number": "NL000099998B57", "code": "K0001"},
-        "show_buyer_vat": True, "show_discount": True,
+                  "city": "Utrecht", "country": "NL", "country_name": documents.country_name("NL", lang), "code": "K0001"},
+        "language": lang, "show_discount": True,
         "lines": [{"sku": f"ART-{i + 1}", "description": d, "quantity": fmt.number(q), "unit": u, "unit_price": fmt.money(p),
                    "discount": fmt.percentage(dc) if dc else "", "vat_label": lbl, "net": fmt.money(n)}
                   for i, ((d, q, u, p, dc, lbl), n) in enumerate(zip(lines, nets))],
@@ -95,10 +96,11 @@ def sample_document(db: Session) -> dict:
 
 
 @router.post("/invoice-templates/preview")
-def preview(data: TemplateIn, _: AuthContext = Depends(require_any), db: Session = Depends(get_db)):
+def preview(data: TemplateIn, lang: Literal["nl", "en", "de"] = "nl", _: AuthContext = Depends(require_any),
+            db: Session = Depends(get_db)):
     """PDF of a sample invoice with the (unsaved) template settings: the preview is the real PDF."""
     tpl = InvoiceTemplate(**data.model_dump())
-    doc = sample_document(db)
+    doc = sample_document(db, lang)
     if not tpl.show_logo:
         doc["logo_data_uri"] = None
     if tpl.footer_text:

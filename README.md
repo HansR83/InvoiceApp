@@ -155,8 +155,10 @@ Status flow: Concept → Definitief → Verzonden → Deels betaald → Betaald,
   engine that books the invoice.
 - **Definitief maken** assigns the next gap-free number (format in Settings → Company) and
   is blocked, with a list of what is missing, until every art. 35a Wet OB field is present
-  (company details, KvK, VAT ID, customer name and address, the customer's VAT ID for
-  reverse charge/ICP, descriptions, a valid VAT rate on the supply date, the legal VAT text).
+  (company details, KvK, your VAT ID, customer name and address, descriptions, a valid VAT
+  rate on the supply date, the legal VAT text). By choice of the owner, the customer's VAT
+  number is not printed on invoices and is not required, also not for ICP or reverse charge.
+  Note that the Belastingdienst normally expects it on those invoices.
   The exact PDF is rendered once and stored; downloading it later always returns that file.
 - **Finalized invoices are immutable** and cannot be deleted. The database itself refuses
   changes to amounts, lines and stored PDFs (triggers), not only the application.
@@ -178,13 +180,22 @@ Status flow: Concept → Definitief → Verzonden → Deels betaald → Betaald,
 Not built (nice-to-haves from the spec, can be added later): recurring invoices and bank
 statement import.
 
+## Invoice language
+
+Each customer has an invoice language: Nederlands, English or Deutsch (Relations → edit;
+new relations get a default from their country). Invoices and credit invoices print all
+labels, the payment request, the legal VAT notes and country names in that language. Amounts
+and dates keep the Dutch notation. The language is frozen in the invoice at finalization.
+Reminder letters use the editable texts from Settings → Sjablonen and stay as written.
+
 ## Invoice templates
 
 Settings → Sjablonen. Several templates with one default; each invoice can pick one. Options:
 logo on/off, main colour, font (Helvetica, Serif, DejaVu Sans), header and footer text, and
 which columns and blocks to print (item code, unit, discount, customer reference, supply date,
-terms and conditions). The live preview is the actual PDF of a sample invoice, so it matches
-what the customer receives exactly. Invoices, credit invoices and reminder letters all use the
+terms and conditions). The live preview is the actual PDF of a sample invoice (in any of the
+three languages), drawn in the page with pdf.js, so it matches what the customer receives
+exactly and works in every browser, also on phones. Invoices, credit invoices and reminder letters all use the
 same template. Paper size is A4.
 
 ## Audit log

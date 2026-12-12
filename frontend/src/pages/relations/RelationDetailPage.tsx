@@ -116,6 +116,7 @@ export function RelationDetailPage() {
               )} />
               <Row label={t("relations.f.iban")} value={r.iban} />
               <Row label={t("relations.f.payment_term_days")} value={r.payment_term_days?.toString()} />
+              {r.is_customer && <Row label={t("relations.f.language")} value={t(`relations.languages.${r.language}`)} />}
               {r.addresses.filter((a) => a.street || a.city).map((a) => (
                 <Row key={a.id} label={t(`relations.${a.kind}`)} value={<>{a.street}<br />{a.postal_code} {a.city}{a.country !== "NL" && `, ${a.country}`}</>} />
               ))}

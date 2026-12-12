@@ -82,7 +82,7 @@ def gdpr_export(db: Session, rel: Relation) -> dict[str, Any]:
 # ---- CSV ------------------------------------------------------------------------
 CSV_COLUMNS = ["code", "naam", "soort", "klant", "leverancier", "klanttype", "email", "factuur_email", "telefoon",
                "website", "kvk", "btw_nummer", "land", "betaaltermijn", "iban", "bic", "straat", "postcode", "plaats",
-               "tags", "notities", "actief"]
+               "tags", "notities", "actief", "taal"]
 TYPE_NL = {"nl": "nl", "eu_business": "eu_bedrijf", "non_eu": "buiten_eu", "private": "particulier"}
 TYPE_FROM_NL = {v: k for k, v in TYPE_NL.items()} | {k: k for k in TYPE_NL}
 YES = {"ja", "j", "yes", "y", "1", "true", "waar"}
@@ -104,7 +104,7 @@ def to_csv(relations: list[Relation]) -> str:
             TYPE_NL[r.customer_type.value], r.email, r.invoice_email, r.phone, r.website, r.kvk_number, r.vat_number,
             r.country, "" if r.payment_term_days is None else r.payment_term_days, r.iban, r.bic,
             a.street if a else "", a.postal_code if a else "", a.city if a else "", ",".join(r.tags), r.notes,
-            _yn(r.is_active),
+            _yn(r.is_active), r.language,
         ])
     return buf.getvalue()
 
@@ -116,6 +116,8 @@ def _row_to_input(row: dict[str, str]) -> RelationIn:
     if g("klanttype") and ctype is None:
         raise ValueError(f"Onbekend klanttype '{g('klanttype')}'. Gebruik nl, eu_bedrijf, buiten_eu of particulier.")
     term = g("betaaltermijn")
+    if g("taal") and g("taal").lower() not in ("nl", "en", "de"):
+        raise ValueError(f"Onbekende taal '{g('taal')}'. Gebruik nl, en of de.")
     address = None
     if g("straat") or g("postcode") or g("plaats"):
         address = AddressIn(kind=AddressKind.BILLING, street=g("straat"), postal_code=g("postcode"), city=g("plaats"),
@@ -130,6 +132,7 @@ def _row_to_input(row: dict[str, str]) -> RelationIn:
         payment_term_days=int(term) if term else None, iban=g("iban"), bic=g("bic"),
         tags=[t for t in g("tags").split(",") if t.strip()], notes=g("notities"),
         is_active=g("actief").lower() in YES if g("actief") else True,
+        language=g("taal").lower() or "nl",  # type: ignore[arg-type]
         addresses=[address] if address else [], contacts=[],
     )
 

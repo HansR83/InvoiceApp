@@ -123,18 +123,48 @@ def test_icp_requires_eu_vat_id_and_prints_text(setup):
     inv = finalize(c, make_invoice(c, de, [line(vat="ICP")]))
     assert inv["total_vat"] == "0.00"
     assert "Intracommunautaire levering, btw verlegd" in inv["vat_texts"]
-    assert inv["snapshot"]["buyer"]["vat_number"] == "DE123456789"
+    assert "vat_number" not in inv["snapshot"]["buyer"]  # the customer's VAT number is not printed (Hans, 2026-12-12)
     nl = c.post("/api/relations", json={**NL_CUSTOMER, "code": "K2"}).json()
     bad = make_invoice(c, nl, [line(vat="ICP")])
     problems = c.post(f"/api/invoices/{bad['id']}/finalize").json()["detail"]["problems"]
     assert any("ander EU-land" in p for p in problems)
 
 
-def test_reverse_charge_requires_customer_vat_id(setup):
+def test_customer_vat_id_not_required(setup):
     c, _ = setup
     rel = c.post("/api/relations", json={**NL_CUSTOMER, "code": "K3", "vat_number": ""}).json()
     inv = make_invoice(c, rel, [line(vat="VERLEGD_NL")])
-    assert any("btw-nummer van de klant" in p for p in inv["problems"])
+    assert inv["problems"] == []
+
+
+def test_invoice_in_customer_language(setup, db):
+    from app.models.sales import SalesInvoice
+    from app.services import documents
+    from app.services import sales as svc
+
+    c, _ = setup
+    de = c.post("/api/relations", json={**DE_CUSTOMER, "language": "en"}).json()
+    assert de["language"] == "en"
+    inv = finalize(c, make_invoice(c, de, [line(vat="ICP")]))
+    assert inv["snapshot"]["language"] == "en"
+    assert inv["vat_texts"] == ["Intra-Community supply, VAT reverse-charged"]
+    obj = db.get(SalesInvoice, inv["id"])
+    html = documents.render_invoice_html(svc.document_data(db, obj), svc.get_template(db, None))
+    assert "Invoice number" in html and "Total due" in html and "Germany" in html and "Netherlands" in html
+    assert "DE123456789" not in html and "Factuur" not in html
+    assert c.post("/api/relations", json={**NL_CUSTOMER, "code": "K9", "language": "fr"}).status_code == 422
+
+
+def test_dutch_invoice_shows_both_countries(setup, db):
+    from app.models.sales import SalesInvoice
+    from app.services import documents
+    from app.services import sales as svc
+
+    c, rel = setup
+    inv = finalize(c, make_invoice(c, rel))
+    html = documents.render_invoice_html(svc.document_data(db, db.get(SalesInvoice, inv["id"])), svc.get_template(db, None))
+    assert html.count("Nederland") >= 2 and "NL123456789B01" in html  # seller's own VAT id stays
+    assert "Factuurnummer" in html and 'lang="nl"' in html
 
 
 def test_export_only_outside_eu(setup):

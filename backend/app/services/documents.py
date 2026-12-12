@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.core import nlformat as fmt
 from app.models.documents import StoredDocument
 from app.models.sales import InvoiceTemplate
-from app.services import storage
+from app.services import doc_i18n, storage
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 _env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=select_autoescape(["html"]))
@@ -30,15 +30,8 @@ FONTS = {
     "DejaVu Sans": "'DejaVu Sans', Verdana, sans-serif",
 }
 
-COUNTRY_NAMES = {
-    "BE": "België", "DE": "Duitsland", "FR": "Frankrijk", "LU": "Luxemburg", "GB": "Verenigd Koninkrijk", "US": "Verenigde Staten",
-    "AT": "Oostenrijk", "ES": "Spanje", "IT": "Italië", "DK": "Denemarken", "SE": "Zweden", "PL": "Polen", "CH": "Zwitserland",
-    "IE": "Ierland", "PT": "Portugal", "FI": "Finland", "NO": "Noorwegen", "CZ": "Tsjechië",
-}
-
-
-def country_name(code: str) -> str:
-    return COUNTRY_NAMES.get(code, code)
+def country_name(code: str, lang: str = "nl") -> str:
+    return doc_i18n.country_name(code, lang)
 
 
 def logo_data_uri(logo_path: str | None, mime: str | None) -> str | None:
@@ -51,14 +44,17 @@ def logo_data_uri(logo_path: str | None, mime: str | None) -> str | None:
     return f"data:{mime or 'image/png'};base64,{base64.b64encode(data).decode()}"
 
 
-def template_context(tpl: InvoiceTemplate) -> dict[str, Any]:
-    return {"tpl": tpl, "font_stack": FONTS.get(tpl.font_family, FONTS["Helvetica"])}
+def template_context(tpl: InvoiceTemplate, lang: str = "nl") -> dict[str, Any]:
+    lang = doc_i18n.lang_of(lang)
+    return {"tpl": tpl, "font_stack": FONTS.get(tpl.font_family, FONTS["Helvetica"]), "L": doc_i18n.LABELS[lang], "lang": lang,
+            "country": lambda code: doc_i18n.country_name(code, lang)}
 
 
 def render_invoice_html(doc: dict[str, Any], tpl: InvoiceTemplate, draft: bool = False) -> str:
     """doc is the invoice 'view model' (see services.sales.document_data)."""
-    return _env.get_template("invoice.html").render(**doc, **template_context(tpl), draft=draft,
-                                                     title=f"Factuur {doc.get('number') or 'concept'}")
+    ctx = template_context(tpl, doc.get("language", "nl"))
+    title = ctx["L"]["credit" if doc.get("is_credit") else "invoice"]
+    return _env.get_template("invoice.html").render(**doc, **ctx, draft=draft, title=f"{title} {doc.get('number') or 'concept'}")
 
 
 def render_reminder_html(doc: dict[str, Any], tpl: InvoiceTemplate) -> str:
@@ -83,10 +79,10 @@ def store(db: Session, kind: str, filename: str, data: bytes, mime: str, user_id
     return d
 
 
-def vat_label(code: str, kind: str, percentage: Decimal) -> str:
+def vat_label(code: str, kind: str, percentage: Decimal, lang: str = "nl") -> str:
     if kind in ("standard", "zero"):
         return fmt.percentage(percentage)
-    return {"exempt": "vrijgesteld", "reverse_nl": "verlegd", "icp": "0% ICP", "export": "0% export"}.get(kind, code)
+    return doc_i18n.VAT_KIND_LABELS[doc_i18n.lang_of(lang)].get(kind, code)
 
 
 __all__ = ["date", "fmt"]

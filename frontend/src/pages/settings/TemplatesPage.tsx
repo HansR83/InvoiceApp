@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/auth/AuthProvider";
+import { PdfViewer } from "@/components/LazyPdfViewer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import { Field, FormError, FormSuccess } from "@/components/ui/form";
 import { Input, Select } from "@/components/ui/input";
 import { Checkbox, Textarea } from "@/components/ui/textarea";
 import { useDebounced } from "@/hooks/useDebounced";
-import { api, fetchBlobUrl, fieldErrors, type InvoiceTemplate, type ReminderTemplate } from "@/lib/api";
+import { api, fetchBytes, fieldErrors, type InvoiceTemplate, type ReminderTemplate } from "@/lib/api";
 
 const OPTIONS = ["show_sku", "show_unit", "show_discount", "show_reference", "show_supply_date", "show_terms"] as const;
 type TplForm = Omit<InvoiceTemplate, "id">;
@@ -19,23 +20,18 @@ const NEW_TPL: TplForm = { name: "", is_default: false, primary_color: "#1f4e79"
 
 function LivePreview({ form }: { form: TplForm }) {
   const { t } = useTranslation();
+  const [lang, setLang] = useState("nl");
   const key = useDebounced(JSON.stringify({ ...form, name: form.name || "Voorbeeld" }), 500);
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    let created: string | null = null;
-    fetchBlobUrl("/invoice-templates/preview", { method: "POST", json: JSON.parse(key) })
-      .then((u) => { if (cancelled) URL.revokeObjectURL(u); else { created = u; setUrl(u); setError(null); } })
-      .catch((e: Error) => !cancelled && setError(e.message));
-    return () => { cancelled = true; if (created) window.setTimeout(() => URL.revokeObjectURL(created!), 1000); };
-  }, [key]);
   return (
-    <div className="grid gap-2">
-      <p className="text-sm text-muted-foreground">{t("templates.previewHint")}</p>
-      <FormError message={error} />
-      {url ? <iframe title={t("templates.preview")} src={url} className="h-[75vh] w-full rounded-md border bg-white" />
-           : !error && <p className="text-sm text-muted-foreground">{t("common.loading")}</p>}
+    <div className="grid content-start gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{t("templates.previewHint")}</p>
+        <Select aria-label={t("relations.f.language")} className="w-40" value={lang} onChange={(e) => setLang(e.target.value)}>
+          {["nl", "en", "de"].map((l) => <option key={l} value={l}>{t(`relations.languages.${l}`)}</option>)}
+        </Select>
+      </div>
+      <PdfViewer title={t("templates.preview")} deps={[key, lang]}
+        load={() => fetchBytes(`/invoice-templates/preview?lang=${lang}`, { method: "POST", json: JSON.parse(key) })} />
     </div>
   );
 }

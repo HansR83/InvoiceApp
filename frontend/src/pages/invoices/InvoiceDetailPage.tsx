@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
+import { PdfViewer } from "@/components/LazyPdfViewer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateInput } from "@/components/ui/date-input";
@@ -11,7 +12,7 @@ import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, FormError, FormSuccess } from "@/components/ui/form";
 import { Input, Select } from "@/components/ui/input";
 import { Checkbox, Textarea } from "@/components/ui/textarea";
-import { api, download, fetchBlobUrl, fieldErrors, type CompanySettings, type Invoice } from "@/lib/api";
+import { api, download, fetchBytes, fieldErrors, type CompanySettings, type Invoice } from "@/lib/api";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { formatQty, fromDecimal, toDecimal } from "@/pages/items/ItemsPage";
 import { StatusBadges } from "./InvoicesPage";
@@ -93,22 +94,6 @@ function ReminderForm({ inv, onDone }: { inv: Invoice; onDone: (i: Invoice) => v
   );
 }
 
-function PdfPreview({ path, version }: { path: string; version: string }) {
-  const { t } = useTranslation();
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let current: string | null = null;
-    let cancelled = false;
-    fetchBlobUrl(path).then((u) => { if (cancelled) URL.revokeObjectURL(u); else { current = u; setUrl(u); setError(null); } })
-      .catch((e: Error) => !cancelled && setError(e.message));
-    return () => { cancelled = true; if (current) URL.revokeObjectURL(current); };
-  }, [path, version]);
-  if (error) return <FormError message={error} />;
-  if (!url) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
-  return <iframe title={t("invoices.preview")} src={url} className="h-[80vh] w-full rounded-md border bg-white" />;
-}
-
 export function InvoiceDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams();
@@ -187,7 +172,7 @@ export function InvoiceDetailPage() {
       {!isConcept && <p className="text-sm text-muted-foreground">{t("invoices.immutable")}</p>}
       {refund && <p className="font-medium text-warning">{t("invoices.refund", { amount: formatMoney(-Number(inv.open_amount)) })}</p>}
 
-      {preview && <PdfPreview path={`/invoices/${inv.id}/pdf`} version={`${inv.status}-${inv.finalized_at}`} />}
+      {preview && <PdfViewer title={t("invoices.preview")} load={() => fetchBytes(`/invoices/${inv.id}/pdf`)} deps={[inv.id, inv.status, inv.finalized_at, inv.lines.length, inv.total_gross]} />}
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card>

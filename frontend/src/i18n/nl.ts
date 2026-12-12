@@ -4,7 +4,7 @@ const nl = {
     save: "Opslaan", cancel: "Annuleren", close: "Sluiten", edit: "Bewerken", loading: "Laden…", yes: "Ja", no: "Nee",
     actions: "Acties", search: "Zoeken", previous: "Vorige", next: "Volgende", required: "Dit veld is verplicht.",
     invalidEmail: "Voer een geldig e-mailadres in.", confirm: "Bevestigen", none: "—", page: "Pagina {{page}} van {{pages}}",
-    error: "Er is iets misgegaan.", checkFields: "Controleer de gemarkeerde velden.", delete: "Verwijderen",
+    error: "Er is iets misgegaan.", pageOf: "pagina {{page}} van {{pages}}", checkFields: "Controleer de gemarkeerde velden.", delete: "Verwijderen",
   },
   nav: { dashboard: "Dashboard", invoices: "Verkoopfacturen", items: "Artikelen", relations: "Relaties", settings: "Instellingen", users: "Gebruikers", audit: "Auditlog", profile: "Mijn account", logout: "Uitloggen", menu: "Menu", theme: "Donker/licht thema" },
   roles: { admin: "Beheerder", boekhouder: "Boekhouder", medewerker: "Medewerker", alleen_lezen: "Alleen-lezen" },
@@ -75,6 +75,7 @@ const nl = {
     types: { asset: "Activa", liability: "Passiva", equity: "Eigen vermogen", revenue: "Opbrengsten", expense: "Kosten" },
   },
   relations: {
+    languages: { nl: "Nederlands", en: "Engels", de: "Duits" }, languageHint: "Facturen en creditfacturen voor deze relatie worden in deze taal opgesteld.",
     title: "Relaties", new: "Nieuwe relatie", edit: "Relatie bewerken", search: "Zoek op naam, e-mail, KvK, btw-nummer of tag",
     all: "Alle", customers: "Klanten", suppliers: "Leveranciers", inactiveToo: "Ook inactieve tonen",
     customer: "Klant", supplier: "Leverancier", company: "Bedrijf", person: "Persoon", none: "Geen relaties gevonden.",
@@ -86,7 +87,7 @@ const nl = {
     f: {
       code: "Relatiecode", name: "Naam", is_company: "Soort", roles: "Rol", customer_type: "Klanttype", email: "E-mailadres",
       invoice_email: "E-mailadres voor facturen", phone: "Telefoon", website: "Website", kvk_number: "KvK-nummer",
-      vat_number: "Btw-nummer", country: "Land", payment_term_days: "Afwijkende betaaltermijn (dagen)", iban: "IBAN", bic: "BIC",
+      vat_number: "Btw-nummer", country: "Land", language: "Taal van facturen", payment_term_days: "Afwijkende betaaltermijn (dagen)", iban: "IBAN", bic: "BIC",
       notes: "Notities", tags: "Tags", is_active: "Actief",
     },
     tagsHint: "Scheid tags met komma's.", termHint: "Leeg = standaard uit de instellingen.",

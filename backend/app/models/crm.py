@@ -47,6 +47,7 @@ class Relation(Base):
     kvk_number: Mapped[str] = mapped_column(String(8), default="")
     vat_number: Mapped[str] = mapped_column(String(20), default="")
     country: Mapped[str] = mapped_column(String(2), default="NL")
+    language: Mapped[str] = mapped_column(String(2), default="nl", server_default="nl")  # invoice language
     payment_term_days: Mapped[int | None] = mapped_column(Integer)
     iban: Mapped[str] = mapped_column(String(34), default="")
     bic: Mapped[str] = mapped_column(String(11), default="")

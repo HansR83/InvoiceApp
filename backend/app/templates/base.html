@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <title>{{ title }}</title>
@@ -8,7 +8,7 @@
     size: A4;
     margin: 18mm 16mm 26mm 18mm;
     @bottom-left { content: element(pagefooter); }
-    @bottom-right { content: "Pagina " counter(page) " van " counter(pages); font-size: 7.5pt; color: #666; }
+    @bottom-right { content: "{{ L.page }} " counter(page) " {{ L.of }} " counter(pages); font-size: 7.5pt; color: #666; }
   }
   html { font-family: {{ font_stack }}; font-size: 9.5pt; color: #1d1d1f; line-height: 1.4; }
   body { margin: 0; }
@@ -51,10 +51,10 @@
     <div>{% if tpl.show_logo and logo_data_uri %}<img class="logo" src="{{ logo_data_uri }}" alt="">{% else %}<strong class="accent" style="font-size:14pt">{{ seller.name }}</strong>{% endif %}</div>
     <div class="seller">
       <strong>{{ seller.name }}</strong><br>
-      {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}{% if seller.country != "NL" %}<br>{{ seller.country }}{% endif %}<br>
+      {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}<br>{{ country(seller.country) }}<br>
       {% if seller.phone %}{{ seller.phone }}<br>{% endif %}{% if seller.email %}{{ seller.email }}<br>{% endif %}
-      KvK {{ seller.kvk_number }}<br>
-      {% if seller.vat_number %}Btw-id {{ seller.vat_number }}<br>{% endif %}
+      {{ L.kvk }} {{ seller.kvk_number }}<br>
+      {% if seller.vat_number %}{{ L.vat_id }} {{ seller.vat_number }}<br>{% endif %}
       IBAN {{ seller.iban }}{% if seller.bic %}<br>BIC {{ seller.bic }}{% endif %}
     </div>
   </header>

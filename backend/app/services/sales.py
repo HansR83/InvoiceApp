@@ -19,7 +19,7 @@ from app.models.sales import (
 )
 from app.models.settings import CompanySettings
 from app.models.vat import VatKind
-from app.services import audit, documents
+from app.services import audit, doc_i18n, documents
 from app.services.company import get_company, missing_for_invoicing
 from app.services.numbering import format_number, next_sequence
 from app.services.relations import billing_address
@@ -74,16 +74,19 @@ def build_snapshot(db: Session, inv: SalesInvoice) -> dict[str, Any]:
     skus = {i.id: i.sku for i in db.scalars(select(Item).where(Item.id.in_([l.item_id for l in inv.lines if l.item_id])))}
     per_rate: dict[str, dict[str, Any]] = {}
     texts: list[str] = []
+    lang = doc_i18n.lang_of(rel.language)
     for l in inv.lines:
         r = rates[l.vat_code]
         pr = per_rate.setdefault(l.vat_code, {"code": r.code, "kind": r.kind.value, "percentage": str(l.vat_percentage),
                                               "rubriek": r.sales_rubriek, "net": ZERO, "vat": ZERO})
         pr["net"] += l.net_amount
         pr["vat"] += l.vat_amount
-        if r.invoice_text and r.invoice_text not in texts and not company.kor_enabled:
-            texts.append(r.invoice_text)
+        # Legal VAT note in the customer's language (Dutch: the text configured on the rate).
+        note = r.invoice_text if lang == "nl" else (doc_i18n.VAT_NOTES[lang].get(r.kind.value) if r.invoice_text else None)
+        if note and note not in texts and not company.kor_enabled:
+            texts.append(note)
     if company.kor_enabled and company.kor_text:
-        texts.insert(0, company.kor_text)
+        texts.insert(0, company.kor_text if lang == "nl" else doc_i18n.KOR_NOTE[lang])
     credited = db.get(SalesInvoice, inv.credited_invoice_id) if inv.credited_invoice_id else None
     contact = rel.contacts[0].name if rel.contacts and rel.is_company else ""
     return {
@@ -92,7 +95,8 @@ def build_snapshot(db: Session, inv: SalesInvoice) -> dict[str, Any]:
         "buyer": {"id": rel.id, "code": rel.code or "", "name": rel.name, "contact": contact,
                   "street": addr.street if addr else "", "postal_code": addr.postal_code if addr else "",
                   "city": addr.city if addr else "", "country": (addr.country if addr else rel.country),
-                  "vat_number": rel.vat_number, "customer_type": rel.customer_type.value, "is_company": rel.is_company},
+                  "customer_type": rel.customer_type.value, "is_company": rel.is_company},
+        "language": lang,
         "lines": [{"sku": skus.get(l.item_id, "") if l.item_id else "", "description": l.description,
                    "quantity": str(l.quantity), "unit": l.unit, "unit_price": str(l.unit_price),
                    "discount": str(l.discount_percentage), "vat_code": l.vat_code, "vat_kind": rates[l.vat_code].kind.value,
@@ -110,21 +114,20 @@ def build_snapshot(db: Session, inv: SalesInvoice) -> dict[str, Any]:
 
 def document_data(db: Session, inv: SalesInvoice) -> dict[str, Any]:
     snap = inv.snapshot or build_snapshot(db, inv)
-    buyer = dict(snap["buyer"], country_name=documents.country_name(snap["buyer"]["country"]))
-    reverse_kinds = {"icp", "reverse_nl"}
-    show_buyer_vat = any(l["vat_kind"] in reverse_kinds for l in snap["lines"]) or bool(buyer.get("vat_number"))
+    lang = doc_i18n.lang_of(snap.get("language"))  # snapshots from before languages existed are Dutch
+    buyer = dict(snap["buyer"], country_name=documents.country_name(snap["buyer"]["country"], lang))
     lines = [{
         "sku": l["sku"], "description": l["description"], "quantity": fmt.number(l["quantity"]), "unit": l["unit"],
         "unit_price": fmt.money(l["unit_price"]), "discount": fmt.percentage(l["discount"]) if Decimal(l["discount"]) else "",
-        "vat_label": "—" if snap["kor"] else documents.vat_label(l["vat_code"], l["vat_kind"], Decimal(l["vat_percentage"])),
+        "vat_label": "—" if snap["kor"] else documents.vat_label(l["vat_code"], l["vat_kind"], Decimal(l["vat_percentage"]), lang),
         "net": fmt.money(l["net"]),
     } for l in snap["lines"]]
     per_rate = [] if snap["kor"] else [{
-        "label": documents.vat_label(r["code"], r["kind"], Decimal(r["percentage"])),
+        "label": documents.vat_label(r["code"], r["kind"], Decimal(r["percentage"]), lang),
         "net": fmt.money(r["net"]), "vat": fmt.money(r["vat"]),
     } for r in snap["per_rate"]]
     return {
-        "seller": snap["seller"], "buyer": buyer, "show_buyer_vat": show_buyer_vat, "lines": lines, "per_rate": per_rate,
+        "seller": snap["seller"], "buyer": buyer, "language": lang, "lines": lines, "per_rate": per_rate,
         "show_discount": any(Decimal(l["discount"]) for l in snap["lines"]),
         "totals": {k: fmt.money(v) for k, v in snap["totals"].items()},
         "vat_texts": snap["vat_texts"], "terms": snap["terms"], "footer": snap["footer"],
@@ -189,8 +192,6 @@ def finalize_problems(db: Session, inv: SalesInvoice) -> list[str]:
         except AppError as e:
             problems.append(f"Regel {i}: {e.detail['message']}")
             continue
-        if r.requires_customer_vat_id and not rel.vat_number:
-            problems.append(f"Regel {i}: bij '{r.description}' is het btw-nummer van de klant verplicht.")
         if r.kind == VatKind.ICP:
             country = vat_country(rel.vat_number) if rel.vat_number else rel.country
             if rel.country == "NL" or not is_eu(rel.country) or (country and country == "NL"):

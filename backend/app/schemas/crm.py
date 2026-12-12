@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
@@ -65,6 +66,7 @@ class RelationIn(BaseModel):
     kvk_number: Kvk = ""
     vat_number: VatNumber = ""
     country: Country = "NL"
+    language: Literal["nl", "en", "de"] = "nl"
     payment_term_days: int | None = Field(default=None, ge=0, le=365)
     iban: Iban = ""
     bic: Bic = ""
@@ -121,6 +123,7 @@ class RelationListItem(BaseModel):
 
 class RelationOut(RelationListItem):
     invoice_email: str
+    language: str
     website: str
     kvk_number: str
     payment_term_days: int | None
