@@ -20,6 +20,11 @@ import { CompanySettingsPage } from "./pages/settings/CompanySettingsPage";
 import { LedgerAccountsPage } from "./pages/settings/LedgerAccountsPage";
 import { SettingsLayout } from "./pages/settings/SettingsLayout";
 import { VatRatesPage } from "./pages/settings/VatRatesPage";
+import { TemplatesPage } from "./pages/settings/TemplatesPage";
+import { ItemsPage } from "./pages/items/ItemsPage";
+import { InvoicesPage } from "./pages/invoices/InvoicesPage";
+import { InvoiceDetailPage } from "./pages/invoices/InvoiceDetailPage";
+import { InvoiceEditPage } from "./pages/invoices/InvoiceEditPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -41,14 +46,20 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/account" element={<ProfilePage />} />
                 <Route path="/relaties" element={<RelationsPage />} />
                 <Route path="/relaties/:id" element={<RelationDetailPage />} />
+                <Route path="/artikelen" element={<ItemsPage />} />
+                <Route path="/facturen" element={<InvoicesPage />} />
+                <Route path="/facturen/:id" element={<InvoiceDetailPage />} />
                 <Route element={<RequireRole roles={["admin", "boekhouder", "medewerker"]} />}>
                   <Route path="/relaties/nieuw" element={<RelationFormPage />} />
                   <Route path="/relaties/:id/bewerken" element={<RelationFormPage />} />
+                  <Route path="/facturen/nieuw" element={<InvoiceEditPage />} />
+                  <Route path="/facturen/:id/bewerken" element={<InvoiceEditPage />} />
                 </Route>
                 <Route path="/instellingen" element={<SettingsLayout />}>
                   <Route index element={<CompanySettingsPage />} />
                   <Route path="btw" element={<VatRatesPage />} />
                   <Route path="grootboek" element={<LedgerAccountsPage />} />
+                  <Route path="sjablonen" element={<TemplatesPage />} />
                 </Route>
                 <Route element={<RequireRole roles={["admin"]} />}>
                   <Route path="/gebruikers" element={<UsersPage />} />

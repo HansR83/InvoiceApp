@@ -279,7 +279,8 @@ def refresh_status(inv: SalesInvoice) -> None:
     if inv.kind == InvoiceKind.CREDIT:
         inv.status = InvoiceStatus.PAID if inv.open_amount == 0 else (InvoiceStatus.SENT if inv.sent_at else InvoiceStatus.FINAL)
         return
-    if inv.total_gross > 0 and inv.amount_credited >= inv.total_gross and inv.amount_paid <= 0:
+    if inv.total_gross > 0 and inv.amount_credited >= inv.total_gross:
+        # Fully credited stays "Gecrediteerd", also when money was received: any refund shows as a negative open amount.
         inv.status = InvoiceStatus.CREDITED
     elif inv.open_amount <= 0:
         inv.status = InvoiceStatus.PAID

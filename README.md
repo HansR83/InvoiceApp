@@ -14,8 +14,9 @@ Built in phases.
 - Phase 1 (done): project skeleton, Docker setup, database and migrations, authentication,
   user management, 2FA and the audit log.
 - Phase 2 (done): company settings, VAT engine, chart of accounts (RGS-based), relations (CRM).
-- Phases 3–6: items and sales invoices, purchase invoices and bookkeeping, book years and
-  reports, polish and seed data.
+- Phase 3 (done): items and stock, sales invoices, invoice templates and PDF, payments,
+  credit invoices, reminders.
+- Phases 4–6: purchase invoices and bookkeeping, book years and reports, polish and seed data.
 
 ## Stack
 
@@ -124,7 +125,7 @@ and type are fixed.
 ## Relations (CRM)
 
 Customers and suppliers with contact persons, billing and delivery addresses, tags, a manual
-timeline (notes, calls, e-mails, meetings) and an open-balance summary (filled from phase 3).
+timeline (notes, calls, e-mails, meetings) and an open-balance summary from the sales invoices.
 Search and filters, CSV export, and CSV import (semicolon-separated, same columns as the export;
 rows are matched on relation code; a file with any error imports nothing; a dry run checks the
 file first). The optional VIES check stores the result and date on the relation.
@@ -134,6 +135,57 @@ relation. Anonymizing removes personal data but keeps the record; finalized invo
 own frozen copy of the customer's name and address because of the bewaarplicht. A relation
 can be deleted only while it has no invoices or bookings. Viewing a private person's record is
 logged in the audit log.
+
+## Items (artikelen)
+
+Item code, name, description, unit, sales and purchase price (excl. VAT), default VAT code and
+an optional revenue account. Stock tracking is optional per item: finalizing an invoice takes
+stock out, finalizing a credit invoice puts it back, and Admin or Boekhouder can make manual
+corrections with a reason. Every movement is kept; items with stock at or below their warning
+level are marked "Lage voorraad". Items are never deleted (invoices refer to them); deactivate
+an item to hide it from searches.
+
+## Sales invoices (verkoopfacturen)
+
+Status flow: Concept → Definitief → Verzonden → Deels betaald → Betaald, or Gecrediteerd.
+
+- **Concept**: freely editable and deletable; it has no number yet. The editor searches
+  customers and items as you type, suggests the VAT code from the customer type (EU business
+  with VAT ID → ICP, outside the EU → export) and shows live totals calculated by the same
+  engine that books the invoice.
+- **Definitief maken** assigns the next gap-free number (format in Settings → Company) and
+  is blocked, with a list of what is missing, until every art. 35a Wet OB field is present
+  (company details, KvK, VAT ID, customer name and address, the customer's VAT ID for
+  reverse charge/ICP, descriptions, a valid VAT rate on the supply date, the legal VAT text).
+  The exact PDF is rendered once and stored; downloading it later always returns that file.
+- **Finalized invoices are immutable** and cannot be deleted. The database itself refuses
+  changes to amounts, lines and stored PDFs (triggers), not only the application.
+  Corrections go through a credit invoice ("Crediteren"), which starts as a concept with all
+  lines negated; edit it for a partial credit. It has its own number series and refers to the
+  original. A credit can never exceed what is still uncredited.
+- **Due date** = invoice date + payment term (customer term, else the company default).
+  Overdue invoices appear on the dashboard.
+- **Payments** are registered by hand; partial payments are allowed. A wrong payment is
+  corrected with a reversal ("Tegenboeken"), never by deleting it. If a credited invoice was
+  already paid, the page shows the amount to refund; a refund is a negative payment.
+- **Reminders**: first reminder, second reminder and aanmaning, each a PDF letter in the
+  invoice's template style, optionally e-mailed. The texts are editable in Settings →
+  Sjablonen → Herinneringsbrieven. For consumers, the template can include the statutory
+  14-day notice with the WIK collection costs, which the app calculates.
+- **E-mail** sends the stored PDF when SMTP is configured; otherwise download the PDF and
+  send it yourself, then click "Markeer als verzonden".
+
+Not built (nice-to-haves from the spec, can be added later): recurring invoices and bank
+statement import.
+
+## Invoice templates
+
+Settings → Sjablonen. Several templates with one default; each invoice can pick one. Options:
+logo on/off, main colour, font (Helvetica, Serif, DejaVu Sans), header and footer text, and
+which columns and blocks to print (item code, unit, discount, customer reference, supply date,
+terms and conditions). The live preview is the actual PDF of a sample invoice, so it matches
+what the customer receives exactly. Invoices, credit invoices and reminder letters all use the
+same template. Paper size is A4.
 
 ## Audit log
 

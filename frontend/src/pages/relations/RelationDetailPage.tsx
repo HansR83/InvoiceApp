@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, FileDown, Mail, MessageSquare, Pencil, Phone, ShieldCheck, ShieldX, Trash2, UserX } from "lucide-react";
+import { Calendar, FileDown, FilePlus, Mail, MessageSquare, Pencil, Phone, ShieldCheck, ShieldX, Trash2, UserX } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -90,6 +90,7 @@ export function RelationDetailPage() {
           </div>
         </div>
         {canWrite && !r.anonymized_at && <Button asChild variant="outline"><Link to={`/relaties/${r.id}/bewerken`}><Pencil /> {t("common.edit")}</Link></Button>}
+        {canWrite && !r.anonymized_at && r.is_customer && r.is_active && <Button asChild><Link to={`/facturen/nieuw?relatie=${r.id}`}><FilePlus /> {t("invoices.newForRelation")}</Link></Button>}
       </div>
       {r.anonymized_at && <p role="status" className="rounded-md border bg-muted p-3 text-sm">{t("relations.anonymized", { date: formatDate(r.anonymized_at) })}</p>}
       <FormError message={error} />

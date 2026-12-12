@@ -230,9 +230,11 @@ def test_credit_after_payment_creates_refund(setup):
     c.post(f"/api/invoices/{inv['id']}/payments", json={"payment_date": TODAY, "amount": "242.00"})
     finalize(c, c.post(f"/api/invoices/{inv['id']}/credit").json())
     orig = c.get(f"/api/invoices/{inv['id']}").json()
-    assert orig["open_amount"] == "-242.00"  # we owe the customer
+    assert orig["open_amount"] == "-242.00" and orig["status"] == "credited"  # we owe the customer
+    r = c.post(f"/api/invoices/{inv['id']}/payments", json={"payment_date": TODAY, "amount": "-250.00"})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "bad_refund"
     r = c.post(f"/api/invoices/{inv['id']}/payments", json={"payment_date": TODAY, "amount": "-242.00", "reference": "Terugbetaald"})
-    assert r.status_code == 201 and r.json()["open_amount"] == "0.00"
+    assert r.status_code == 201 and r.json()["open_amount"] == "0.00" and r.json()["status"] == "credited"
 
 
 def test_stock_moves_on_finalize_and_credit(setup):

@@ -11,6 +11,7 @@ export function SettingsLayout() {
         { to: "/instellingen", label: t("settings.company"), end: true },
         { to: "/instellingen/btw", label: t("settings.vat") },
         { to: "/instellingen/grootboek", label: t("settings.ledger") },
+        { to: "/instellingen/sjablonen", label: t("settings.templates") },
       ]} />
       <Outlet />
     </div>

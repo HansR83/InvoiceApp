@@ -1,11 +1,11 @@
 """Connects sales invoices to the CRM: financial-link check, timeline and balance."""
 from datetime import UTC, date, datetime, time
-from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import nlformat as fmt
+from app.core.money import to_money
 from app.models.sales import InvoiceKind, InvoiceStatus, SalesInvoice, SalesPayment
 from app.routers import relations as rel_router
 from app.schemas.crm import BalanceSummary, TimelineItem
@@ -40,9 +40,9 @@ def _balance(db: Session, relation_id: int, b: BalanceSummary) -> BalanceSummary
     open_expr = SalesInvoice.total_gross - SalesInvoice.amount_paid - SalesInvoice.amount_credited
     base = select(func.coalesce(func.sum(open_expr), 0)).where(
         SalesInvoice.relation_id == relation_id, SalesInvoice.kind == InvoiceKind.INVOICE, SalesInvoice.status.in_(OPEN))
-    b.receivable_open = Decimal(db.scalar(base) or 0)
-    b.receivable_overdue = Decimal(db.scalar(base.where(SalesInvoice.due_date < date.today())) or 0)
-    b.invoiced_this_year = Decimal(db.scalar(select(func.coalesce(func.sum(SalesInvoice.total_net), 0)).where(
+    b.receivable_open = to_money(db.scalar(base) or 0)
+    b.receivable_overdue = to_money(db.scalar(base.where(SalesInvoice.due_date < date.today())) or 0)
+    b.invoiced_this_year = to_money(db.scalar(select(func.coalesce(func.sum(SalesInvoice.total_net), 0)).where(
         SalesInvoice.relation_id == relation_id, SalesInvoice.status != InvoiceStatus.CONCEPT,
         func.extract("year", SalesInvoice.invoice_date) == date.today().year)) or 0)
     return b
