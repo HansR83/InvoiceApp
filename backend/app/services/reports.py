@@ -267,6 +267,7 @@ def dashboard(db: Session, year: int, today: date) -> dict[str, Any]:
     return {
         "year": year, "months": months,
         "revenue_year": sum((m["revenue"] for m in months), ZERO), "costs_year": sum((m["costs"] for m in months), ZERO),
+        "result_year": sum((m["result"] for m in months), ZERO),
         "revenue_month": this_month["revenue"], "costs_month": this_month["costs"],
         "receivables": _role_balance(db, ["debtors"], cutoff),
         "payables": -_role_balance(db, ["creditors"], cutoff),

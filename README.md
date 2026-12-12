@@ -16,7 +16,9 @@ Built in phases.
 - Phase 2 (done): company settings, VAT engine, chart of accounts (RGS-based), relations (CRM).
 - Phase 3 (done): items and stock, sales invoices, invoice templates and PDF, payments,
   credit invoices, reminders.
-- Phases 4–6: purchase invoices and bookkeeping, book years and reports, polish and seed data.
+- Phase 4 (done): purchase invoices with the original attached, journal engine, memorial entries,
+  balance sheet with transactions, ledger reports, balance PDF, dashboard with charts.
+- Phases 5–6: book years and VAT return, polish and seed data.
 
 ## Stack
 
@@ -197,6 +199,52 @@ terms and conditions). The live preview is the actual PDF of a sample invoice (i
 three languages), drawn in the page with pdf.js, so it matches what the customer receives
 exactly and works in every browser, also on phones. Invoices, credit invoices and reminder letters all use the
 same template. Paper size is A4.
+
+## Purchase invoices (inkoopfacturen)
+
+Menu **Inkoopfacturen**. Only the Beheerder and the Boekhouder can enter and book them; the other
+roles can look.
+
+- Enter the supplier, the supplier's invoice number, the dates and one or more lines (amount
+  excl. VAT, VAT code, cost account). The same supplier invoice number can only be entered once
+  per supplier.
+- Attach the original (PDF, PNG, JPG or WebP). It is shown next to the form while you type, and
+  next to the booked invoice. Once an invoice is booked its original can no longer be replaced
+  (bewaarplicht); if it had none, it can still be attached once.
+- If the supplier's VAT amount differs by a few cents because of rounding, type it in
+  "Btw volgens factuur". A larger difference blocks booking, because it usually means a wrong code.
+- Reverse charge: choose the reverse-charge VAT code (verlegd NL, ICP for EU suppliers, or import)
+  and the rate it is self-assessed at. The VAT is booked both as payable and as deductible.
+- With the KOR switched on, input VAT is not deductible and is booked as part of the cost.
+- A supplier credit note is entered with negative amounts.
+- A line can be linked to an item with a quantity; booking adds that quantity to the stock.
+- **Boeken** makes the invoice final: it gets a journal entry and can no longer be changed or
+  deleted. Statuses: Concept, Open, Deels betaald, Betaald. Payments and reversals work as for
+  sales invoices; a negative payment is a refund from the supplier.
+
+## Bookkeeping (journaal, balans, rapportages)
+
+Every finalized sales invoice, booked purchase invoice and payment creates a balanced journal
+entry automatically. Existing invoices from phase 3 are booked once on the first start after the
+upgrade. Journal entries can never be changed or deleted, which the database itself enforces, and
+it also refuses any entry where debit and credit are not equal.
+
+- **Journaalposten**: all entries per journal (Verkoop, Inkoop, Bank, Kas, Memoriaal). The
+  Beheerder and the Boekhouder can add memorial entries (for corrections, depreciation, private
+  withdrawals and deposits) and reverse them with a counter-entry.
+- **Balans**: the balance sheet on any date. Click an account to see its transactions (ledger card)
+  next to it, with a CSV export. The button **PDF voor de aangifte inkomstenbelasting** makes a PDF
+  for a calendar year with the balance sheet on 31 December, the profit and loss account and a cost
+  specification. It is an attachment for you or your tax adviser, not an audited annual report;
+  fiscal corrections are not in it.
+- **Rapportages**: profit and loss account, trial balance (with CSV export) and open items per
+  debtor and creditor by age (aged debtors and creditors).
+- **Dashboard**: revenue, costs and result for the year, bank and cash, receivables, payables and
+  the VAT balance, a monthly chart of revenue against costs (also as a table), and the unpaid sales
+  and purchase invoices.
+
+Until book years can be closed (phase 5), the profit and loss accounts restart every calendar year
+in the reports, and the result of earlier years is shown in equity as "not yet processed".
 
 ## Audit log
 

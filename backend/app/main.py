@@ -14,6 +14,7 @@ from app.db import get_db
 from app.deps import require_admin
 import app.services.journal_hooks  # noqa: F401  (books sales/purchase documents and payments)
 import app.services.sales_hooks  # noqa: F401  (registers CRM timeline/balance providers)
+import app.services.purchase_hooks  # noqa: F401  (registers CRM timeline/balance providers)
 from app.routers import (
     audit_log, auth, invoices, items, journal, ledger, purchases, relations, reports, settings, templates, users, vat,
 )

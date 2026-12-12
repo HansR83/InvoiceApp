@@ -318,3 +318,27 @@ def test_reports(setup):
     assert dash["payables"] == "121.00" and dash["receivables"] == "0.00" and dash["vat_balance"] == "21.00"
     pdf = c.get("/api/reports/balance-sheet.pdf", params={"year": date.today().year})
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
+def test_supplier_page_shows_purchases_and_payable(setup):
+    c, _, sup, acc = setup
+    inv = book(c, purchase(c, sup, acc))
+    c.post(f"/api/purchase-invoices/{inv['id']}/payments", json={"payment_date": TODAY, "amount": "21.00"})
+    tl = c.get(f"/api/relations/{sup['id']}/timeline").json()
+    assert tl["balance"]["payable_open"] == "100.00"
+    types = {i["type"] for i in tl["items"]}
+    assert {"purchase_invoice", "purchase_payment"} <= types
+    assert any(i["link"] == f"/inkoop/{inv['id']}" for i in tl["items"])
+    # A supplier with booked invoices falls under the bewaarplicht and cannot be deleted.
+    assert c.delete(f"/api/relations/{sup['id']}").status_code == 409
+
+
+def test_dashboard_figures(setup):
+    c, rel, sup, acc = setup
+    from tests.test_invoices import finalize, line, make_invoice
+    finalize(c, make_invoice(c, rel, [line()]))  # 200.00 revenue
+    book(c, purchase(c, sup, acc))                # 100.00 costs
+    d = c.get("/api/reports/dashboard").json()
+    assert d["revenue_year"] == "200.00" and d["costs_year"] == "100.00" and d["result_year"] == "100.00"
+    assert d["receivables"] == "242.00" and d["payables"] == "121.00" and d["vat_balance"] == "21.00"
+    assert len(d["months"]) == 12 and all(isinstance(m["revenue"], str) for m in d["months"])

@@ -91,6 +91,7 @@ export function RelationDetailPage() {
         </div>
         {canWrite && !r.anonymized_at && <Button asChild variant="outline"><Link to={`/relaties/${r.id}/bewerken`}><Pencil /> {t("common.edit")}</Link></Button>}
         {canWrite && !r.anonymized_at && r.is_customer && r.is_active && <Button asChild><Link to={`/facturen/nieuw?relatie=${r.id}`}><FilePlus /> {t("invoices.newForRelation")}</Link></Button>}
+        {hasRole("admin", "boekhouder") && !r.anonymized_at && r.is_supplier && r.is_active && <Button asChild variant="outline"><Link to={`/inkoop/nieuw?relatie=${r.id}`}><FilePlus /> {t("purchases.new")}</Link></Button>}
       </div>
       {r.anonymized_at && <p role="status" className="rounded-md border bg-muted p-3 text-sm">{t("relations.anonymized", { date: formatDate(r.anonymized_at) })}</p>}
       <FormError message={error} />
