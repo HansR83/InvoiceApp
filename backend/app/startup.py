@@ -35,6 +35,14 @@ def main() -> None:
     command.upgrade(Config("alembic.ini"), "head")
     with SessionLocal() as db:
         ensure_initial_admin(db)
+    # Book documents that were finalized before the journal engine existed (idempotent).
+    import app.main  # noqa: F401  (registers the booking hooks)
+    from app.services.journal_hooks import backfill
+    with SessionLocal() as db:
+        n = backfill(db)
+        db.commit()
+        if n:
+            log.info("Booked %d existing documents in the journal", n)
 
 
 if __name__ == "__main__":
