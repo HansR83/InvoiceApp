@@ -234,3 +234,61 @@ export async function fetchBytes(path: string, init?: RequestInit & { json?: unk
   }
   return res.arrayBuffer();
 }
+
+// ---- Phase 4 types ----
+export type PurchaseStatus = "concept" | "open" | "partially_paid" | "paid";
+export interface PurchaseLine {
+  id?: number; description: string; net_amount: string; vat_code: string; reverse_rate_code: string | null;
+  vat_percentage?: string; vat_amount: string; vat_override?: boolean; account_id: number; item_id: number | null; quantity: string | null;
+}
+export interface PurchaseListItem {
+  id: number; status: PurchaseStatus; relation_id: number; relation_name: string; supplier_invoice_number: string;
+  invoice_date: string; due_date: string; description: string; total_net: string; total_vat: string; total_reverse_vat: string;
+  total_gross: string; amount_paid: string; open_amount: string; overdue: boolean; has_document: boolean;
+}
+export interface Purchase extends PurchaseListItem {
+  document_id: number | null; document_mime: string | null; booked_at: string | null; journal_entry_id: number | null;
+  created_at: string; lines: PurchaseLine[]; payments: Payment[]; problems: string[];
+}
+export type JournalCode = "sales" | "purchase" | "bank" | "cash" | "memorial" | "opening" | "closing";
+export interface JournalLine {
+  id: number; account_id: number; account_code: string; account_name: string; description: string; debit: string; credit: string;
+  vat_code: string | null; relation_id: number | null;
+}
+export interface JournalEntry {
+  id: number; number: string; journal: JournalCode; entry_date: string; description: string; source_type: string | null;
+  source_id: number | null; source_link: string | null; relation_id: number | null; relation_name: string | null;
+  reverses_entry_id: number | null; reversed_by_id: number | null; created_at: string; total: string; lines: JournalLine[];
+}
+export interface BalanceAccount { account_id: number | null; code: string; name: string; amount: string }
+export interface BalanceCategory { category: string; total: string; accounts: BalanceAccount[] }
+export interface BalanceSheet {
+  as_of: string; assets: BalanceCategory[]; liabilities: BalanceCategory[]; total_assets: string; total_liabilities: string;
+  balanced: boolean; result_current_year: string;
+}
+export interface LedgerCard {
+  account: { id: number; code: string; name: string; account_type: AccountType }; date_from: string; date_to: string;
+  opening: string; closing: string; total_debit: string; total_credit: string;
+  lines: { entry_id: number; number: string; journal: JournalCode; date: string; description: string; relation_name: string | null;
+    debit: string; credit: string; balance: string; source_type: string | null; source_id: number | null }[];
+}
+export interface ProfitLoss {
+  date_from: string; date_to: string; revenue: string; costs: string; result: string;
+  groups: { side: "revenue" | "costs"; category: string; total: string; accounts: BalanceAccount[] }[];
+}
+export interface TrialBalanceRow {
+  account_id: number; code: string; name: string; account_type: AccountType; category: string; opening_debit: string; opening_credit: string;
+  debit: string; credit: string; closing_debit: string; closing_credit: string;
+}
+export interface TrialBalance { date_from: string; date_to: string; rows: TrialBalanceRow[]; totals: Omit<TrialBalanceRow, "account_id" | "code" | "name" | "account_type" | "category">; balanced: boolean }
+export type AgingBucket = "not_due" | "d0_30" | "d31_60" | "d61_90" | "d90_plus";
+export interface Aging {
+  kind: "debtors" | "creditors"; as_of: string; totals: Record<AgingBucket | "total", string>;
+  relations: ({ relation_id: number; relation_name: string; total: string; items: { number: string; invoice_date: string; due_date: string;
+    open_amount: string; days_late: number; bucket: AgingBucket; link: string }[] } & Record<AgingBucket, string>)[];
+}
+export interface Dashboard {
+  year: number; months: { month: number; revenue: string; costs: string; result: string }[];
+  revenue_year: string; costs_year: string; result_year: string; revenue_month: string; costs_month: string; receivables: string; payables: string;
+  vat_balance: string; liquid: string; overdue_sales: number; overdue_purchases: number; concept_sales: number; concept_purchases: number;
+}

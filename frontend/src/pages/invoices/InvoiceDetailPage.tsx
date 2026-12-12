@@ -202,7 +202,7 @@ export function InvoiceDetailPage() {
               <div className="flex justify-between border-t pt-1 font-semibold"><dt>{t("invoices.gross")}</dt><dd className="tabular-nums">{formatMoney(inv.total_gross)}</dd></div>
               {!isConcept && inv.kind === "invoice" && <>
                 {Number(inv.amount_credited) !== 0 && <div className="flex justify-between text-muted-foreground"><dt>{t("invoices.credited")}</dt><dd className="tabular-nums">{formatMoney(-Number(inv.amount_credited))}</dd></div>}
-                <div className="flex justify-between text-muted-foreground"><dt>{t("invoices.paid")}</dt><dd className="tabular-nums">{formatMoney(-Number(inv.amount_paid))}</dd></div>
+                <div className="flex justify-between text-muted-foreground"><dt>{t("invoices.paid")}</dt><dd className="tabular-nums">{formatMoney(-Number(inv.amount_paid) || 0)}</dd></div>
                 <div className="flex justify-between font-semibold"><dt>{t("invoices.open")}</dt><dd className="tabular-nums">{formatMoney(inv.open_amount)}</dd></div>
               </>}
             </dl>

@@ -4,6 +4,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import Numeric
 
 CENT = Decimal("0.01")
+ZERO = Decimal("0.00")
 MoneyType = Numeric(14, 2)
 
 

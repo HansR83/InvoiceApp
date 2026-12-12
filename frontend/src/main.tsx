@@ -25,6 +25,12 @@ import { ItemsPage } from "./pages/items/ItemsPage";
 import { InvoicesPage } from "./pages/invoices/InvoicesPage";
 import { InvoiceDetailPage } from "./pages/invoices/InvoiceDetailPage";
 import { InvoiceEditPage } from "./pages/invoices/InvoiceEditPage";
+import { PurchasesPage } from "./pages/purchases/PurchasesPage";
+import { PurchaseDetailPage } from "./pages/purchases/PurchaseDetailPage";
+import { PurchaseEditPage } from "./pages/purchases/PurchaseEditPage";
+import { BalancePage } from "./pages/accounting/BalancePage";
+import { JournalPage } from "./pages/accounting/JournalPage";
+import { ReportsPage } from "./pages/accounting/ReportsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -49,6 +55,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <Route path="/artikelen" element={<ItemsPage />} />
                 <Route path="/facturen" element={<InvoicesPage />} />
                 <Route path="/facturen/:id" element={<InvoiceDetailPage />} />
+                <Route path="/inkoop" element={<PurchasesPage />} />
+                <Route path="/inkoop/:id" element={<PurchaseDetailPage />} />
+                <Route path="/balans" element={<BalancePage />} />
+                <Route path="/rapportages" element={<ReportsPage />} />
+                <Route path="/journaal" element={<JournalPage />} />
                 <Route element={<RequireRole roles={["admin", "boekhouder", "medewerker"]} />}>
                   <Route path="/relaties/nieuw" element={<RelationFormPage />} />
                   <Route path="/relaties/:id/bewerken" element={<RelationFormPage />} />
@@ -66,6 +77,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 </Route>
                 <Route element={<RequireRole roles={["admin", "boekhouder"]} />}>
                   <Route path="/auditlog" element={<AuditLogPage />} />
+                  <Route path="/inkoop/nieuw" element={<PurchaseEditPage />} />
+                  <Route path="/inkoop/:id/bewerken" element={<PurchaseEditPage />} />
                 </Route>
               </Route>
             </Route>

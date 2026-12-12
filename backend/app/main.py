@@ -12,8 +12,12 @@ from app.config import get_settings
 from app.core.validation import validation_handler
 from app.db import get_db
 from app.deps import require_admin
+import app.services.journal_hooks  # noqa: F401  (books sales/purchase documents and payments)
 import app.services.sales_hooks  # noqa: F401  (registers CRM timeline/balance providers)
-from app.routers import audit_log, auth, invoices, items, ledger, relations, settings, templates, users, vat
+import app.services.purchase_hooks  # noqa: F401  (registers CRM timeline/balance providers)
+from app.routers import (
+    audit_log, auth, invoices, items, journal, ledger, purchases, relations, reports, settings, templates, users, vat,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -76,6 +80,9 @@ def create_app() -> FastAPI:
     api.include_router(items.router)
     api.include_router(invoices.router)
     api.include_router(templates.router)
+    api.include_router(purchases.router)
+    api.include_router(journal.router)
+    api.include_router(reports.router)
     app.include_router(api)
     return app
 

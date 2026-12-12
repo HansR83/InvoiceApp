@@ -62,6 +62,10 @@ def render_reminder_html(doc: dict[str, Any], tpl: InvoiceTemplate) -> str:
                                                       title=doc["subject"])
 
 
+def render_report_html(template: str, context: dict[str, Any]) -> str:
+    return _env.get_template(template).render(**context)
+
+
 def render_text(source: str, context: dict[str, Any]) -> str:
     return _text_env.from_string(source).render(**context)
 
