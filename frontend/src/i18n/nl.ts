@@ -143,6 +143,7 @@ const nl = {
     newForRelation: "Nieuwe factuur",
   },
   templates: {
+    adminOnly: "Alleen de beheerder kan factuursjablonen en herinneringsbrieven wijzigen. U bent ingelogd als {{role}}, dus u kunt ze hier alleen bekijken.",
     tab: "Factuursjablonen", reminderTab: "Herinneringsbrieven", new: "Nieuw sjabloon", name: "Naam", isDefault: "Standaardsjabloon", default: "Standaard",
     color: "Hoofdkleur", font: "Lettertype", showLogo: "Logo tonen", header: "Koptekst", footer: "Voettekst (extra)",
     options: { show_sku: "Artikelcode tonen", show_unit: "Eenheid tonen", show_discount: "Kortingskolom tonen", show_reference: "Referentie klant tonen", show_supply_date: "Leverdatum tonen", show_terms: "Algemene voorwaarden afdrukken" },

@@ -73,7 +73,6 @@ function InvoiceTemplates({ canEdit }: { canEdit: boolean }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
       <div className="grid content-start gap-4">
-        {!canEdit && <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">{t("settings.readOnly")}</p>}
         <div className="flex gap-2">
           <Select aria-label={t("templates.tab")} value={selected ?? ""} onChange={(e) => setSelected(e.target.value === "new" ? "new" : Number(e.target.value))}>
             {list.data?.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_default ? ` (${t("templates.default").toLowerCase()})` : ""}</option>)}
@@ -166,8 +165,14 @@ export function TemplatesPage() {
   const { hasRole } = useAuth();
   const canEdit = hasRole("admin");
   const [tab, setTab] = useState<"invoice" | "reminder">("invoice");
+  const { user } = useAuth();
   return (
     <div className="grid gap-6">
+      {!canEdit && (
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+          {t("templates.adminOnly", { role: user ? t(`roles.${user.role}`) : "" })}
+        </p>
+      )}
       <div role="tablist" className="flex gap-2">
         <Button role="tab" aria-selected={tab === "invoice"} variant={tab === "invoice" ? "default" : "outline"} onClick={() => setTab("invoice")}>{t("templates.tab")}</Button>
         <Button role="tab" aria-selected={tab === "reminder"} variant={tab === "reminder" ? "default" : "outline"} onClick={() => setTab("reminder")}>{t("templates.reminderTab")}</Button>
