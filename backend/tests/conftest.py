@@ -9,6 +9,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ.setdefault("SECRET_KEY", "test-secret-key-123456")
 os.environ.setdefault("ENVIRONMENT", "test")
+import tempfile
+os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="ia-uploads-")
 
 import pytest
 from alembic import command
@@ -80,3 +82,14 @@ def admin_client(client, make_user):
     make_user("admin@example.nl", Role.ADMIN)
     assert login(client, "admin@example.nl").status_code == 200
     return client
+
+
+@pytest.fixture
+def role_client(client, make_user):
+    """Log in as a fresh user with the given role."""
+    def _login(role: Role):
+        email = f"{role.value}@example.nl"
+        make_user(email, role)
+        assert login(client, email).status_code == 200
+        return client
+    return _login

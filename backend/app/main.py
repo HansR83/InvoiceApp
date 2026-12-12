@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.core.validation import validation_handler
 from app.db import get_db
 from app.deps import require_admin
-from app.routers import audit_log, auth, users
+from app.routers import audit_log, auth, ledger, relations, settings, users, vat
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -23,7 +23,7 @@ DISCLAIMER = (
 
 
 def create_app() -> FastAPI:
-    settings = get_settings()
+    cfg = get_settings()
     app = FastAPI(
         title="Boekhouding API",
         version="0.1.0",
@@ -32,10 +32,10 @@ def create_app() -> FastAPI:
     )
     app.add_exception_handler(RequestValidationError, validation_handler)
 
-    if settings.cors_origin_list:
+    if cfg.cors_origin_list:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.cors_origin_list,
+            allow_origins=cfg.cors_origin_list,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Content-Type", "X-CSRF-Token"],
@@ -68,6 +68,10 @@ def create_app() -> FastAPI:
     api.include_router(auth.router)
     api.include_router(users.router)
     api.include_router(audit_log.router)
+    api.include_router(settings.router)
+    api.include_router(vat.router)
+    api.include_router(ledger.router)
+    api.include_router(relations.router)
     app.include_router(api)
     return app
 
