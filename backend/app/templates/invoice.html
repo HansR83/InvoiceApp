@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="addresses">
+  <div class="buyer">
+    {{ buyer.name }}<br>
+    {% if buyer.contact %}t.a.v. {{ buyer.contact }}<br>{% endif %}
+    {{ buyer.street }}<br>{{ buyer.postal_code }} {{ buyer.city }}{% if buyer.country != "NL" %}<br>{{ buyer.country_name }}{% endif %}
+    {% if buyer.vat_number and show_buyer_vat %}<br>Btw-id: {{ buyer.vat_number }}{% endif %}
+  </div>
+  <table class="meta">
+    <tr><td>{{ "Creditnummer" if is_credit else "Factuurnummer" }}</td><td><strong>{{ number }}</strong></td></tr>
+    <tr><td>Factuurdatum</td><td>{{ invoice_date }}</td></tr>
+    {% if supply_date and tpl.options.get("show_supply_date", True) %}<tr><td>Leverdatum</td><td>{{ supply_date }}</td></tr>{% endif %}
+    {% if not is_credit %}<tr><td>Vervaldatum</td><td>{{ due_date }}</td></tr>{% endif %}
+    {% if is_credit and credited_number %}<tr><td>Betreft factuur</td><td>{{ credited_number }}</td></tr>{% endif %}
+    {% if reference and tpl.options.get("show_reference", True) %}<tr><td>Uw referentie</td><td>{{ reference }}</td></tr>{% endif %}
+    {% if buyer.code %}<tr><td>Klantnummer</td><td>{{ buyer.code }}</td></tr>{% endif %}
+  </table>
+</div>
+
+<h1>{{ "Creditfactuur" if is_credit else "Factuur" }}</h1>
+{% if is_credit and credited_number %}<div class="text">Deze creditfactuur corrigeert factuur {{ credited_number }}.</div>{% endif %}
+{% if intro_text %}<div class="text">{{ intro_text }}</div>{% endif %}
+
+<table class="lines">
+  <thead><tr>
+    {% if tpl.options.get("show_sku") %}<th>Code</th>{% endif %}
+    <th>Omschrijving</th>
+    <th class="num">Aantal</th>
+    {% if tpl.options.get("show_unit", True) %}<th>Eenheid</th>{% endif %}
+    <th class="num">Prijs excl.</th>
+    {% if show_discount %}<th class="num">Korting</th>{% endif %}
+    <th class="num">Btw</th>
+    <th class="num">Bedrag excl.</th>
+  </tr></thead>
+  <tbody>
+  {% for l in lines %}
+    <tr>
+      {% if tpl.options.get("show_sku") %}<td>{{ l.sku }}</td>{% endif %}
+      <td class="desc">{{ l.description }}</td>
+      <td class="num">{{ l.quantity }}</td>
+      {% if tpl.options.get("show_unit", True) %}<td>{{ l.unit }}</td>{% endif %}
+      <td class="num">{{ l.unit_price }}</td>
+      {% if show_discount %}<td class="num">{{ l.discount }}</td>{% endif %}
+      <td class="num">{{ l.vat_label }}</td>
+      <td class="num">{{ l.net }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr><td>Totaal excl. btw</td><td class="num">{{ totals.net }}</td></tr>
+  {% for r in per_rate %}
+  <tr><td>Btw {{ r.label }} over {{ r.net }}</td><td class="num">{{ r.vat }}</td></tr>
+  {% endfor %}
+  <tr class="grand"><td>Totaal{{ " te crediteren" if is_credit else " te betalen" }}</td><td class="num">{{ totals.gross }}</td></tr>
+</table>
+
+{% if vat_texts %}<div class="notice">{% for t in vat_texts %}{{ t }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}
+
+<div class="payment">
+{% if is_credit %}
+  Het creditbedrag wordt verrekend met factuur {{ credited_number }} of aan u terugbetaald.
+{% else %}
+  Wij verzoeken u het bedrag van <strong>{{ totals.gross }}</strong> binnen {{ payment_term_days }} dagen, uiterlijk {{ due_date }}, over te maken op
+  IBAN <strong>{{ seller.iban }}</strong> t.n.v. {{ seller.name }} onder vermelding van factuurnummer {{ number }}.
+{% endif %}
+</div>
+{% if terms and tpl.options.get("show_terms") %}<div class="terms">{{ terms }}</div>{% endif %}
+{% endblock %}

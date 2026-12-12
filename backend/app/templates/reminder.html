@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="addresses">
+  <div class="buyer">
+    {{ buyer.name }}<br>{{ buyer.street }}<br>{{ buyer.postal_code }} {{ buyer.city }}{% if buyer.country != "NL" %}<br>{{ buyer.country_name }}{% endif %}
+  </div>
+  <table class="meta">
+    <tr><td>Datum</td><td>{{ today }}</td></tr>
+    <tr><td>Factuurnummer</td><td><strong>{{ number }}</strong></td></tr>
+    <tr><td>Factuurdatum</td><td>{{ invoice_date }}</td></tr>
+    <tr><td>Vervaldatum</td><td>{{ due_date }}</td></tr>
+    <tr><td>Openstaand</td><td><strong>{{ open_amount }}</strong></td></tr>
+  </table>
+</div>
+<h1>{{ subject }}</h1>
+<div class="letter">{{ body }}</div>
+{% endblock %}

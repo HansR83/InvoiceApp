@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 26mm 18mm;
+    @bottom-left { content: element(pagefooter); }
+    @bottom-right { content: "Pagina " counter(page) " van " counter(pages); font-size: 7.5pt; color: #666; }
+  }
+  html { font-family: {{ font_stack }}; font-size: 9.5pt; color: #1d1d1f; line-height: 1.4; }
+  body { margin: 0; }
+  .accent { color: {{ tpl.primary_color }}; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14mm; }
+  header img.logo { max-height: 22mm; max-width: 70mm; }
+  header .seller { text-align: right; font-size: 8.5pt; line-height: 1.45; }
+  header .seller strong { font-size: 10pt; }
+  .header-text { margin: -8mm 0 8mm; font-size: 8.5pt; color: #444; white-space: pre-line; }
+  .addresses { display: flex; justify-content: space-between; margin-bottom: 10mm; }
+  .buyer { width: 85mm; min-height: 30mm; }
+  .meta { border-collapse: collapse; font-size: 9pt; }
+  .meta td { padding: 1px 0 1px 8mm; }
+  .meta td:first-child { color: #555; padding-left: 0; }
+  h1 { font-size: 18pt; margin: 0 0 6mm; color: {{ tpl.primary_color }}; font-weight: 600; }
+  table.lines { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+  table.lines th { text-align: left; font-weight: 600; border-bottom: 1.5pt solid {{ tpl.primary_color }}; padding: 2mm 1.5mm; font-size: 8.5pt; }
+  table.lines td { padding: 1.8mm 1.5mm; border-bottom: 0.5pt solid #ddd; vertical-align: top; }
+  .num { text-align: right; white-space: nowrap; }
+  .desc { white-space: pre-line; }
+  .totals { margin-left: auto; width: 85mm; border-collapse: collapse; }
+  .totals td { padding: 1.2mm 1.5mm; }
+  .totals tr.grand td { border-top: 1.5pt solid {{ tpl.primary_color }}; font-weight: 700; font-size: 11pt; padding-top: 2mm; }
+  .vat-table { width: 100%; border-collapse: collapse; margin: 4mm 0; font-size: 8.5pt; }
+  .vat-table th { text-align: left; font-weight: 600; color: #555; border-bottom: 0.5pt solid #bbb; padding: 1mm 1.5mm; }
+  .vat-table td { padding: 1mm 1.5mm; }
+  .notice { margin-top: 5mm; padding: 3mm; border-left: 2pt solid {{ tpl.primary_color }}; background: #f5f7fa; font-size: 9pt; }
+  .payment { margin-top: 6mm; font-size: 9pt; }
+  .text { white-space: pre-line; margin-bottom: 6mm; }
+  .letter { white-space: pre-line; font-size: 10pt; line-height: 1.55; }
+  .terms { margin-top: 8mm; font-size: 7.5pt; color: #555; white-space: pre-line; page-break-before: auto; }
+  .pagefooter { position: running(pagefooter); font-size: 7.5pt; color: #666; white-space: pre-line; }
+  .draft { position: fixed; top: 110mm; left: 10mm; transform: rotate(-30deg); font-size: 70pt; color: rgba(200, 0, 0, 0.12); font-weight: 700; }
+</style>
+</head>
+<body>
+  {% if draft %}<div class="draft">CONCEPT</div>{% endif %}
+  <div class="pagefooter">{{ footer }}</div>
+  <header>
+    <div>{% if tpl.show_logo and logo_data_uri %}<img class="logo" src="{{ logo_data_uri }}" alt="">{% else %}<strong class="accent" style="font-size:14pt">{{ seller.name }}</strong>{% endif %}</div>
+    <div class="seller">
+      <strong>{{ seller.name }}</strong><br>
+      {{ seller.street }}<br>{{ seller.postal_code }} {{ seller.city }}{% if seller.country != "NL" %}<br>{{ seller.country }}{% endif %}<br>
+      {% if seller.phone %}{{ seller.phone }}<br>{% endif %}{% if seller.email %}{{ seller.email }}<br>{% endif %}
+      KvK {{ seller.kvk_number }}<br>
+      {% if seller.vat_number %}Btw-id {{ seller.vat_number }}<br>{% endif %}
+      IBAN {{ seller.iban }}{% if seller.bic %}<br>BIC {{ seller.bic }}{% endif %}
+    </div>
+  </header>
+  {% if tpl.header_text %}<div class="header-text">{{ tpl.header_text }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</body>
+</html>
