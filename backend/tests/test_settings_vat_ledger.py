@@ -170,3 +170,9 @@ def test_ledger_permissions(role_client, role, status):
     c = role_client(role)
     r = c.post("/api/ledger-accounts", json={"code": "4999", "name": "Test", "account_type": "expense"})
     assert r.status_code == status
+
+
+def test_custom_validation_message_is_passed_through(admin_client):
+    r = admin_client.put("/api/settings/company", json={**VALID_COMPANY, "kvk_number": "123"})
+    fields = r.json()["detail"]["fields"]
+    assert {"field": "kvk_number", "message": "Een KvK-nummer bestaat uit 8 cijfers."} in fields
