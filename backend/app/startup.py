@@ -1,0 +1,41 @@
+"""Container entrypoint helpers: wait for the database, migrate, bootstrap the admin."""
+import logging
+import sys
+import time
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+
+from app.db import SessionLocal, get_engine
+from app.services.bootstrap import ensure_initial_admin
+
+log = logging.getLogger("startup")
+
+
+def wait_for_db(timeout: int = 90) -> None:
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            with get_engine().connect() as conn:
+                conn.execute(text("select 1"))
+            return
+        except Exception as exc:  # noqa: BLE001
+            if time.monotonic() > deadline:
+                log.error("Database not reachable: %s", exc)
+                sys.exit(1)
+            log.info("Waiting for database...")
+            time.sleep(2)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    wait_for_db()
+    log.info("Running migrations")
+    command.upgrade(Config("alembic.ini"), "head")
+    with SessionLocal() as db:
+        ensure_initial_admin(db)
+
+
+if __name__ == "__main__":
+    main()
