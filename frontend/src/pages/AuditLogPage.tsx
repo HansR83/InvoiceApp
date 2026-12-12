@@ -7,7 +7,7 @@ import { Input, Select } from "@/components/ui/input";
 import { api, type AuditEntry, type Page } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
-const ACTIONS = ["create", "update", "delete", "finalize", "deactivate", "login", "logout", "login_failed",
+const ACTIONS = ["create", "update", "delete", "finalize", "deactivate", "view", "export", "anonymize", "vies_check", "login", "logout", "login_failed",
   "password_change", "password_reset", "password_reset_by_admin", "totp_enable", "totp_disable", "unlock"];
 
 function Changes({ e }: { e: AuditEntry }) {

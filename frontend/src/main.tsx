@@ -13,6 +13,13 @@ import { LoginPage } from "./pages/LoginPage";
 import { ForcedChangePasswordPage, ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordPages";
 import { ProfilePage } from "./pages/ProfilePage";
 import { UsersPage } from "./pages/UsersPage";
+import { RelationDetailPage } from "./pages/relations/RelationDetailPage";
+import { RelationFormPage } from "./pages/relations/RelationFormPage";
+import { RelationsPage } from "./pages/relations/RelationsPage";
+import { CompanySettingsPage } from "./pages/settings/CompanySettingsPage";
+import { LedgerAccountsPage } from "./pages/settings/LedgerAccountsPage";
+import { SettingsLayout } from "./pages/settings/SettingsLayout";
+import { VatRatesPage } from "./pages/settings/VatRatesPage";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -32,6 +39,17 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route element={<Layout />}>
                 <Route index element={<DashboardPage />} />
                 <Route path="/account" element={<ProfilePage />} />
+                <Route path="/relaties" element={<RelationsPage />} />
+                <Route path="/relaties/:id" element={<RelationDetailPage />} />
+                <Route element={<RequireRole roles={["admin", "boekhouder", "medewerker"]} />}>
+                  <Route path="/relaties/nieuw" element={<RelationFormPage />} />
+                  <Route path="/relaties/:id/bewerken" element={<RelationFormPage />} />
+                </Route>
+                <Route path="/instellingen" element={<SettingsLayout />}>
+                  <Route index element={<CompanySettingsPage />} />
+                  <Route path="btw" element={<VatRatesPage />} />
+                  <Route path="grootboek" element={<LedgerAccountsPage />} />
+                </Route>
                 <Route element={<RequireRole roles={["admin"]} />}>
                   <Route path="/gebruikers" element={<UsersPage />} />
                 </Route>

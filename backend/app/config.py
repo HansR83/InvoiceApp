@@ -51,6 +51,11 @@ class Settings(BaseSettings):
 
     # Uploads live outside the web root, on a docker volume
     upload_dir: str = "/data/uploads"
+    max_upload_mb: int = 20
+
+    # EU VAT ID check against the VIES service (optional)
+    vies_enabled: bool = True
+    vies_url: str = "https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{country}/vat/{number}"
 
     @property
     def smtp_enabled(self) -> bool:
