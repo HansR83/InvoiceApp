@@ -101,7 +101,7 @@ def vat_return(db: Session, start: date, end: date) -> dict[str, Any]:
             .where(JournalEntry.source_type == "purchase_invoice", JournalEntry.source_id == inv.id,
                    JournalEntry.reverses_entry_id.is_(None), JournalLine.account_id == vat_in))]
         if deductible:
-            add("5b", ("p", inv.id), base, ZERO, sum(deductible, ZERO))
+            add("5b", ("p", inv.id), base, sum((l.net_amount for l in inv.lines), ZERO), sum(deductible, ZERO))
 
     # Manual corrections: memorial entries on VAT accounts (not the settlement of a filed return)
     roles = dict(db.execute(select(LedgerAccount.id, LedgerAccount.system_role)

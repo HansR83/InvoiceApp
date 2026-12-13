@@ -48,7 +48,7 @@
     <tr><th>{{ title }}</th><th class="num">{{ dmy(d.as_of) }}</th><th class="num">{{ dmy(b.previous.as_of) }}</th></tr>
     {% for cat in side %}
       <tr class="cat"><td>{{ cat.category }}</td><td class="num">{{ money(cat.total) }}</td><td class="num prev">{{ money(cat.previous_total) }}</td></tr>
-      {% for a in cat.accounts %}
+      {% for a in cat.accounts if a.account_id or a.amount or a.previous %}
       <tr class="acc"><td>{% if a.code %}{{ a.code }} {% endif %}{{ a.name }}</td><td class="num">{{ money(a.amount) }}</td><td class="num prev">{{ money(a.previous) }}</td></tr>
       {% endfor %}
     {% endfor %}

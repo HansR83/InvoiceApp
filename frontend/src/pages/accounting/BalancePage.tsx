@@ -7,9 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateInput } from "@/components/ui/date-input";
 import { Field, FormError } from "@/components/ui/form";
 import { Select } from "@/components/ui/input";
-import { api, download, type BalanceCategory, type BalanceSheet } from "@/lib/api";
+import { ExportButtons } from "@/components/ExportButtons";
+import { Checkbox } from "@/components/ui/textarea";
+import { api, download, type BalanceCategory, type BalanceSheetCompare, type BookYear } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CompareSide } from "./CompareSide";
 import { LedgerCardPanel } from "./LedgerCardPanel";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -53,12 +56,16 @@ export function BalancePage() {
   const { t } = useTranslation();
   const [asOf, setAsOf] = useState<string | null>(today());
   const [account, setAccount] = useState<number | null>(null);
-  const thisYear = new Date().getFullYear();
-  const [pdfYear, setPdfYear] = useState(String(thisYear));
+  const [compare, setCompare] = useState(false);
+  const years = useQuery({ queryKey: ["book-years"], queryFn: () => api<BookYear[]>("/book-years") });
+  const [pdfYear, setPdfYear] = useState<number | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const date = asOf ?? today();
-  const q = useQuery({ queryKey: ["balance-sheet", date], queryFn: () => api<BalanceSheet>(`/reports/balance-sheet?as_of=${date}`) });
-  const yearStart = `${date.slice(0, 4)}-01-01`;
+  const q = useQuery({ queryKey: ["balance-sheet", date, compare], queryFn: () => api<BalanceSheetCompare>(`/reports/balance-sheet?as_of=${date}&compare=${compare}`) });
+  const yearList = years.data ?? [];
+  const pdfId = pdfYear ?? yearList.find((y) => !y.contains_today)?.id ?? yearList[0]?.id ?? null;
+  const pdfName = yearList.find((y) => y.id === pdfId)?.name ?? "";
+  const yearStart = yearList.find((y) => y.start_date <= date && date <= y.end_date)?.start_date ?? `${date.slice(0, 4)}-01-01`;
   const b = q.data;
 
   return (
@@ -70,12 +77,12 @@ export function BalancePage() {
 
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 pt-6">
-          <div className="w-32"><Field id="pdf-year" label={t("balance.pdfYear")}>
-            <Select value={pdfYear} onChange={(e) => setPdfYear(e.target.value)}>
-              {Array.from({ length: 8 }, (_, i) => String(thisYear - i)).map((y) => <option key={y} value={y}>{y}</option>)}
+          <div className="w-40"><Field id="pdf-year" label={t("balance.pdfYear")}>
+            <Select value={pdfId ?? ""} onChange={(e) => setPdfYear(Number(e.target.value))}>
+              {yearList.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
             </Select>
           </Field></div>
-          <Button onClick={() => { setPdfError(null); download(`/reports/balance-sheet.pdf?year=${pdfYear}`, `balans-${pdfYear}.pdf`).catch((e) => setPdfError(e.message)); }}>
+          <Button disabled={!pdfId} onClick={() => { setPdfError(null); download(`/reports/annual.pdf?book_year_id=${pdfId}`, `jaaroverzicht-${pdfName}.pdf`).catch((e) => setPdfError(e.message)); }}>
             <FileDown /> {t("balance.pdf")}
           </Button>
           <p className="basis-full text-xs text-muted-foreground">{t("balance.pdfHint")}</p>
@@ -83,13 +90,24 @@ export function BalancePage() {
         </CardContent>
       </Card>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Checkbox id="bal-compare" label={t("compare.show")} checked={compare} onChange={setCompare} />
+        <ExportButtons path={`/reports/balance-sheet?as_of=${date}`} name={`balans-${date}`} />
+      </div>
       <FormError message={q.error?.message} />
       {b && !b.balanced && <FormError message={t("balance.notBalanced")} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardContent className="grid gap-8 pt-6 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-            {b && <Side title={t("balance.assets")} cats={b.assets} total={b.total_assets} selected={account} onSelect={setAccount} />}
-            {b && <Side title={t("balance.liabilities")} cats={b.liabilities} total={b.total_liabilities} selected={account} onSelect={setAccount} />}
+            {b && (b.previous ? <>
+              <CompareSide title={t("balance.assets")} cats={b.assets} total={b.total_assets} previousTotal={b.previous.total_assets}
+                currentLabel={formatDate(b.as_of)} previousLabel={formatDate(b.previous.as_of)} selected={account} onSelect={setAccount} />
+              <CompareSide title={t("balance.liabilities")} cats={b.liabilities} total={b.total_liabilities} previousTotal={b.previous.total_liabilities}
+                currentLabel={formatDate(b.as_of)} previousLabel={formatDate(b.previous.as_of)} selected={account} onSelect={setAccount} />
+            </> : <>
+              <Side title={t("balance.assets")} cats={b.assets} total={b.total_assets} selected={account} onSelect={setAccount} />
+              <Side title={t("balance.liabilities")} cats={b.liabilities} total={b.total_liabilities} selected={account} onSelect={setAccount} />
+            </>)}
           </CardContent>
         </Card>
         <Card className="self-start xl:sticky xl:top-4">

@@ -292,3 +292,52 @@ export interface Dashboard {
   revenue_year: string; costs_year: string; result_year: string; revenue_month: string; costs_month: string; receivables: string; payables: string;
   vat_balance: string; liquid: string; overdue_sales: number; overdue_purchases: number; concept_sales: number; concept_purchases: number;
 }
+
+// ---- Phase 5 types ----
+export interface CheckItem { key: string; label: string; ok: boolean; detail: string | null; link?: string | null }
+export type VatPeriodStatus = "open" | "filed";
+export interface VatPeriod {
+  id: number; label: string; start_date: string; end_date: string; frequency: "month" | "quarter" | "year"; status: VatPeriodStatus;
+  filed_at: string | null; filed_by: string | null; settlement_entry_id: number | null; ended: boolean;
+}
+export interface BookYear {
+  id: number; name: string; start_date: string; end_date: string; status: "open" | "closed"; closed_at: string | null;
+  closed_by: string | null; closing_entry_id: number | null; result: string; contains_today: boolean;
+}
+export interface BookYearDetail extends BookYear {
+  previous: { id: number; name: string; status: "open" | "closed" } | null; checklist: CheckItem[]; vat_periods: VatPeriod[];
+  opening_balance: BalanceSheet | null;
+}
+export interface VatItem { kind: string; id: number; number: string; relation_name: string; date: string; net: string; vat: string; link: string | null }
+export interface VatRubriek {
+  section: string; code: string; label: string; has_vat: boolean; net: string; vat: string | null; net_rounded: string;
+  vat_rounded: string | null; items: VatItem[];
+}
+export interface VatReturn {
+  label: string; date_from: string; date_to: string; sections: Record<string, string>; rubrieken: VatRubriek[];
+  corrections_5a: { vat: string; items: VatItem[] };
+  "5a": string; "5a_rounded": string; "5b": string; "5b_rounded": string; "5b_items": VatItem[]; "5c": string; "5c_rounded": string;
+  total: string; total_rounded: string; ledger: { "5a": string; "5b": string; matches: boolean };
+  not_in_return: (VatItem & { reason: string })[]; kor_invoices: number;
+}
+export interface IcpOverview {
+  label: string; date_from: string; date_to: string; total: string;
+  rows: { country: string; vat_number: string; relation_name: string; relation_id: number; amount: string; amount_rounded: string;
+    missing_vat_number: boolean; invoices: { id: number; number: string; date: string; amount: string }[] }[];
+}
+export interface CompareAccount extends BalanceAccount { previous: string }
+export interface CompareCategory { side?: string; category: string; total: string; previous_total: string; accounts: CompareAccount[] }
+export interface ProfitLossCompare extends Omit<ProfitLoss, "groups"> {
+  groups: (CompareCategory & { side: "revenue" | "costs" })[];
+  previous: { date_from: string; date_to: string; revenue: string; costs: string; result: string };
+}
+export interface BalanceSheetCompare extends Omit<BalanceSheet, "assets" | "liabilities"> {
+  assets: CompareCategory[]; liabilities: CompareCategory[]; book_year: string; year_closed: boolean;
+  previous: { as_of: string; total_assets: string; total_liabilities: string };
+}
+export interface AnnualSummary {
+  book_year: { id: number; name: string; start_date: string; end_date: string; status: string }; as_of: string; is_final: boolean; closed: boolean;
+  profit_loss: ProfitLossCompare; balance: BalanceSheetCompare;
+  vat: { periods: { id: number; label: string; status: VatPeriodStatus; "5a": string; "5b": string; total: string }[]; "5a": string; "5b": string; total: string };
+  debtors: { total: string; relations: { name: string; total: string }[] }; creditors: { total: string; relations: { name: string; total: string }[] };
+}

@@ -6,7 +6,7 @@ const nl = {
     invalidEmail: "Voer een geldig e-mailadres in.", confirm: "Bevestigen", none: "—", page: "Pagina {{page}} van {{pages}}",
     error: "Er is iets misgegaan.", pageOf: "pagina {{page}} van {{pages}}", checkFields: "Controleer de gemarkeerde velden.", delete: "Verwijderen",
   },
-  nav: { dashboard: "Dashboard", invoices: "Verkoopfacturen", purchases: "Inkoopfacturen", balance: "Balans", reports: "Rapportages", journal: "Journaalposten", items: "Artikelen", relations: "Relaties", settings: "Instellingen", users: "Gebruikers", audit: "Auditlog", profile: "Mijn account", logout: "Uitloggen", menu: "Menu", theme: "Donker/licht thema" },
+  nav: { dashboard: "Dashboard", invoices: "Verkoopfacturen", purchases: "Inkoopfacturen", balance: "Balans", reports: "Rapportages", journal: "Journaalposten", vat: "Btw-aangifte", years: "Boekjaren", items: "Artikelen", relations: "Relaties", settings: "Instellingen", users: "Gebruikers", audit: "Auditlog", profile: "Mijn account", logout: "Uitloggen", menu: "Menu", theme: "Donker/licht thema" },
   roles: { admin: "Beheerder", boekhouder: "Boekhouder", medewerker: "Medewerker", alleen_lezen: "Alleen-lezen" },
   login: {
     title: "Inloggen", email: "E-mailadres", password: "Wachtwoord", submit: "Inloggen", forgot: "Wachtwoord vergeten?",
@@ -198,7 +198,7 @@ const nl = {
   },
   balance: {
     title: "Balans", assets: "Activa", liabilities: "Passiva", total: "Totaal", pdf: "PDF voor de aangifte inkomstenbelasting", pdfYear: "Boekjaar",
-    pdfHint: "De PDF bevat de balans per 31 december, de winst- en verliesrekening en een kostenspecificatie: een bijlage die u of uw adviseur kan gebruiken bij de aangifte inkomstenbelasting. Het is geen door een accountant gecontroleerde jaarrekening.",
+    pdfHint: "De PDF is het fiscaal jaaroverzicht: de balans per einde boekjaar en de winst- en verliesrekening met vergelijkende cijfers, een kostenspecificatie, de btw per tijdvak en de debiteuren en crediteuren, een bijlage die u of uw adviseur kan gebruiken bij de aangifte inkomstenbelasting. Het is geen door een accountant gecontroleerde jaarrekening.",
     transactions: "Mutaties", selectAccount: "Kies links een rekening om de mutaties te zien.", fromYearStart: "Mutaties vanaf",
     notBalanced: "De balans sluit niet. Controleer de journaalposten.", result: "Resultaat lopend jaar",
   },
@@ -211,6 +211,40 @@ const nl = {
     concepts: "{{sales}} verkoopconcept(en) en {{purchases}} inkoopconcept(en) wachten op verwerking.",
     months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
   },
+  years: {
+    title: "Boekjaren", single: "Boekjaar", hint: "Een boekjaar loopt meestal van 1 januari tot en met 31 december. Een gebroken eerste boekjaar mag. Een afgesloten boekjaar is vergrendeld: er kunnen geen boekingen meer in worden gedaan.",
+    new: "Nieuw boekjaar", name: "Naam", nameHint: "Leeg = automatisch (bijvoorbeeld 2027).", start: "Begindatum", end: "Einddatum",
+    vatFrequency: "Btw-tijdvak", frequencies: { month: "Maand", quarter: "Kwartaal", year: "Jaar" },
+    statuses: { open: "Open", closed: "Afgesloten" }, result: "Resultaat", current: "Huidig",
+    checklist: "Controle voor afsluiten", close: "Boekjaar afsluiten", closeConfirm: "Het boekjaar {{name}} wordt afgesloten. Het resultaat en de privérekeningen gaan via een afsluitboeking naar het eigen vermogen, en er kunnen geen boekingen meer worden gedaan met een datum in dit boekjaar. Alleen de beheerder kan het boekjaar daarna nog heropenen, met een reden.",
+    closed: "Boekjaar {{name}} is afgesloten.", reopen: "Heropenen", reopenHint: "De afsluitboeking wordt tegengeboekt en het boekjaar is weer open voor boekingen. De reden komt in het auditlog.",
+    reason: "Reden", reopened: "Boekjaar {{name}} is heropend.", adminOnly: "Alleen de beheerder kan een boekjaar afsluiten of heropenen.",
+    vatPeriods: "Btw-tijdvakken", period: "Tijdvak", filed: "Aangifte gedaan", notFiled: "Open", markFiled: "Aangifte gedaan",
+    fileConfirm: "Markeer de aangifte over {{label}} als gedaan. De btw van dit tijdvak wordt overgeboekt naar 'Afdracht omzetbelasting' en het tijdvak wordt vergrendeld voor boekingen met btw.",
+    reopenPeriod: "Heropenen", reopenPeriodHint: "Heropen alleen als u een correctie (suppletie) moet doen. De overboeking wordt tegengeboekt.",
+    showReturn: "Aangifte bekijken", opening: "Beginbalans", openingHint: "De beginbalans is de eindbalans van het vorige boekjaar.",
+    closedOn: "Afgesloten op {{date}} door {{user}}", closingEntry: "Afsluitboeking", notEnded: "nog niet voorbij",
+    changeFrequency: "Btw-tijdvak wijzigen", frequencyFrom: "Vanaf", frequencySaved: "Btw-tijdvakken aangepast.",
+  },
+  vatReturn: {
+    title: "Btw-aangifte", hint: "Overzicht in de indeling van de btw-aangifte. Klik op een rubriek om de facturen te zien. De aangifte wordt niet automatisch ingediend: neem de bedragen over in Mijn Belastingdienst Zakelijk.",
+    period: "Tijdvak", custom: "Andere periode", amount: "Bedrag waarover btw wordt berekend", amountShort: "Bedrag", vat: "Omzetbelasting", vatShort: "Btw", exact: "exact",
+    total: "Totaal te betalen", refund: "Totaal terug te vragen", items: "Onderliggende documenten", none: "Geen documenten.",
+    corrections: "Correcties via memoriaal (in 5a)", r5a: "Verschuldigde omzetbelasting", r5b: "Voorbelasting", r5c: "Subtotaal (5a min 5b)",
+    rounding: "Bedragen in de vakken zijn afgerond op hele euro's in uw voordeel (omzet en verschuldigde btw naar beneden, voorbelasting naar boven). Daaronder staat het exacte bedrag.",
+    ledgerMismatch: "De aangifte wijkt af van de btw-rekeningen in het grootboek (5a {{a}}, 5b {{b}}). Controleer de boekingen op de btw-rekeningen.",
+    notInReturn: "Niet in de aangifte (vrijgesteld)", kor: "{{n}} factuur/facturen onder de KOR zijn niet meegeteld.",
+    filed: "De aangifte over dit tijdvak is als gedaan gemarkeerd.", icp: "ICP-opgaaf", returnTab: "Aangifte",
+    icpHint: "Intracommunautaire leveringen en diensten (rubriek 3b) per btw-nummer van de afnemer. Splits zelf in leveringen van goederen en diensten als de opgaaf dat vraagt.",
+    country: "Land", vatNumber: "Btw-nummer", customer: "Afnemer", missingVat: "btw-nummer ontbreekt",
+  },
+  compare: { previous: "Vorig jaar", show: "Vergelijk met vorig jaar" },
+  annual: {
+    title: "Jaaroverzicht", hint: "Fiscaal jaaroverzicht per boekjaar: balans en winst- en verliesrekening met vergelijkende cijfers, kostenspecificatie, btw per tijdvak en debiteuren en crediteuren aan het einde van het jaar.",
+    pdf: "PDF voor de aangifte inkomstenbelasting", vatTotals: "Btw per tijdvak", debtors: "Debiteuren", creditors: "Crediteuren",
+    interim: "Het boekjaar is nog niet afgelopen: tussentijdse cijfers.", notClosed: "Het boekjaar is nog niet afgesloten.",
+  },
+  exports: { csv: "CSV", pdf: "PDF" },
 };
 export default nl;
 export type Messages = typeof nl;
