@@ -217,6 +217,10 @@ def finalize_problems(db: Session, inv: SalesInvoice) -> list[str]:
                             f"({fmt.money(orig.total_gross - orig.amount_credited)}).")
     for check in BEFORE_FINALIZE_CHECKS:
         problems.extend(check(db, inv))
+    from app.services.periods import lock_problem  # late import: periods depends on the journal engine
+    locked = lock_problem(db, inv.invoice_date, touches_vat=True, create=False)
+    if locked:
+        problems.append(locked)
     return problems
 
 

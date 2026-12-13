@@ -43,6 +43,12 @@ def main() -> None:
         db.commit()
         if n:
             log.info("Booked %d existing documents in the journal", n)
+    from app.services.periods import ensure_years
+    with SessionLocal() as db:
+        made = ensure_years(db)
+        db.commit()
+        if made:
+            log.info("Created book years: %s", ", ".join(y.name for y in made))
 
 
 if __name__ == "__main__":

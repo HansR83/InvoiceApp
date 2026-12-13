@@ -18,7 +18,10 @@ Built in phases.
   credit invoices, reminders.
 - Phase 4 (done): purchase invoices with the original attached, journal engine, memorial entries,
   balance sheet with transactions, ledger reports, balance PDF, dashboard with charts.
-- Phases 5–6: book years and VAT return, polish and seed data.
+- Phase 5 (done): book years with closing and reopening, period locks, VAT periods, VAT return
+  in the layout of the Belastingdienst form, ICP overview, comparative figures, annual fiscal
+  summary, CSV and PDF exports of all reports.
+- Phase 6: polish and seed data.
 
 ## Stack
 
@@ -232,19 +235,65 @@ it also refuses any entry where debit and credit are not equal.
 - **Journaalposten**: all entries per journal (Verkoop, Inkoop, Bank, Kas, Memoriaal). The
   Beheerder and the Boekhouder can add memorial entries (for corrections, depreciation, private
   withdrawals and deposits) and reverse them with a counter-entry.
-- **Balans**: the balance sheet on any date. Click an account to see its transactions (ledger card)
-  next to it, with a CSV export. The button **PDF voor de aangifte inkomstenbelasting** makes a PDF
-  for a calendar year with the balance sheet on 31 December, the profit and loss account and a cost
-  specification. It is an attachment for you or your tax adviser, not an audited annual report;
-  fiscal corrections are not in it.
-- **Rapportages**: profit and loss account, trial balance (with CSV export) and open items per
-  debtor and creditor by age (aged debtors and creditors).
+- **Balans**: the balance sheet on any date, optionally next to the same date a year earlier (or the
+  previous year end, when you pick a book year's last day). Click an account to see its transactions
+  (ledger card) next to it. The button **PDF voor de aangifte inkomstenbelasting** makes the annual
+  fiscal summary of a book year (see below).
+- **Rapportages**: profit and loss account compared with the same period a year earlier, trial
+  balance, open items per debtor and creditor by age, and the **Jaaroverzicht**. Every report has
+  CSV and PDF buttons.
 - **Dashboard**: revenue, costs and result for the year, bank and cash, receivables, payables and
   the VAT balance, a monthly chart of revenue against costs (also as a table), and the unpaid sales
   and purchase invoices.
 
-Until book years can be closed (phase 5), the profit and loss accounts restart every calendar year
-in the reports, and the result of earlier years is shown in equity as "not yet processed".
+## Book years (boekjaren)
+
+Menu **Boekjaren**. A book year has a start and an end date; a broken (shorter or longer) first
+year of up to two years is allowed. On the first start the app creates calendar years from your
+first booking up to today, and when you book after the last year, the next year is opened
+automatically. A booking before the first book year is refused: add an earlier year first.
+
+- **Opening balance.** The ledger is continuous: the opening balance of a year is the closing
+  balance sheet of the previous year, computed, not posted as a separate entry. The book year page
+  shows it.
+- **Closing** (Beheerder only). A checklist must be all green: the previous year is closed, there
+  are no concept sales or purchase invoices in the year, every VAT period of the year is marked as
+  filed, and the trial balance is in balance. Closing posts a closing entry (journal Afsluiting)
+  on the last day that moves the result of the year and the private withdrawals and deposits to
+  0500 Eigen vermogen, and locks the year: the database refuses every entry dated in it.
+- **Reopening** (Beheerder only) needs a reason, which goes into the audit log. The closing entry is
+  reversed. A year can only be reopened when the next year is still open.
+
+## VAT periods and the VAT return (btw-aangifte)
+
+Each book year has VAT periods (month, quarter or year; quarter by default). The Beheerder can
+change the frequency from a date on.
+
+Menu **Btw-aangifte** shows the return for a period, or any date range, in the layout of the
+Belastingdienst form: rubrieken 1a–1e, 2a, 3a–3c, 4a, 4b and 5a–5c with the total to pay or to
+reclaim. The boxes show whole euros rounded in your favour (turnover and VAT due down, input VAT
+up) with the exact amount below. Click a rubriek to see the invoices and entries behind it. The
+page warns when the return does not match the VAT accounts in the ledger, lists exempt turnover
+that is not in the return, and leaves out invoices under the KOR. Nothing is submitted: copy the
+amounts into Mijn Belastingdienst Zakelijk. The code keeps the calculation (`services/vat_return.py`)
+separate from the screens so an SBR/Digipoort submission can be added later.
+
+**Aangifte gedaan** (Beheerder or Boekhouder, after the period has ended) moves the VAT of the
+period to 1450 Afdracht omzetbelasting with a memorial entry and locks the period for bookings with
+VAT (sales and purchase invoices and entries on VAT accounts). Payments can still be booked. Only
+the Beheerder can reopen a filed period, with a reason, for example to file a correction
+(suppletie); the transfer is then reversed.
+
+The tab **ICP-opgaaf** totals the intra-EU supplies (rubriek 3b) per customer VAT number for the
+period. It does not split goods and services: do that yourself when the declaration asks for it.
+
+## Annual fiscal summary (jaaroverzicht)
+
+**Rapportages → Jaaroverzicht** and its PDF give, per book year: the balance sheet at year end and
+the profit and loss account, both with the previous year's figures, a cost specification, the VAT
+per period, and the debtors and creditors at year end. It is an attachment for you or your tax
+adviser for the income tax return, not an audited annual report; fiscal corrections are not in it.
+An XAF (auditfile) export is not built.
 
 ## Audit log
 

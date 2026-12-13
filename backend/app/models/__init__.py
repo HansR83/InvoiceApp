@@ -9,11 +9,13 @@ from app.models.sales import (
     InvoiceKind, InvoiceReminder, InvoiceStatus, InvoiceTemplate, PaymentMethod, ReminderTemplate, SalesInvoice,
     SalesInvoiceLine, SalesPayment,
 )
+from app.models.periods import BookYear, VatFrequency, VatPeriod, VatPeriodStatus, YearStatus
 from app.models.settings import CompanySettings, LegalForm, NumberSequence
 from app.models.user import PasswordResetToken, Role, User, UserSession
 from app.models.vat import VatKind, VatRate
 
 __all__ = [
+    "BookYear", "VatFrequency", "VatPeriod", "VatPeriodStatus", "YearStatus",
     "Journal", "JournalEntry", "JournalLine", "PurchaseInvoice", "PurchaseInvoiceLine", "PurchasePayment", "PurchaseStatus",
     "InvoiceKind", "InvoiceReminder", "InvoiceStatus", "InvoiceTemplate", "Item", "PaymentMethod", "ReminderTemplate",
     "SalesInvoice", "SalesInvoiceLine", "SalesPayment", "StockMovement", "StockMovementKind", "StoredDocument",

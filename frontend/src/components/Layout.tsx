@@ -1,4 +1,4 @@
-import { BookOpen, BookUser, FileInput, FileText, Landmark, LineChart, Package, ClipboardList, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, User as UserIcon, Users, X } from "lucide-react";
+import { BookOpen, CalendarRange, Receipt, BookUser, FileInput, FileText, Landmark, LineChart, Package, ClipboardList, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, User as UserIcon, Users, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
@@ -26,7 +26,9 @@ export function Layout() {
     { to: "/inkoop", label: t("nav.purchases"), icon: FileInput },
     { to: "/balans", label: t("nav.balance"), icon: Landmark },
     { to: "/rapportages", label: t("nav.reports"), icon: LineChart },
+    { to: "/btw", label: t("nav.vat"), icon: Receipt },
     { to: "/journaal", label: t("nav.journal"), icon: BookOpen },
+    { to: "/boekjaren", label: t("nav.years"), icon: CalendarRange },
     { to: "/relaties", label: t("nav.relations"), icon: BookUser },
     { to: "/artikelen", label: t("nav.items"), icon: Package },
     { to: "/instellingen", label: t("nav.settings"), icon: Settings },

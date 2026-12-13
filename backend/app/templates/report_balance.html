@@ -2,10 +2,10 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<title>Balans en resultaat {{ year }}</title>
+<title>Fiscaal jaaroverzicht {{ year }}</title>
 <style>
   @page { size: A4; margin: 18mm 16mm 20mm 18mm;
-          @bottom-left { content: "{{ company.name }} · Balans en resultaat {{ year }} · gemaakt op {{ generated }}"; font-size: 7.5pt; color: #666; }
+          @bottom-left { content: "{{ company.name }} · Fiscaal jaaroverzicht {{ year }} · gemaakt op {{ generated }}"; font-size: 7.5pt; color: #666; }
           @bottom-right { content: "Pagina " counter(page) " van " counter(pages); font-size: 7.5pt; color: #666; } }
   html { font-family: 'Liberation Sans', Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1d1d1f; line-height: 1.35; }
   h1 { font-size: 16pt; margin: 0 0 1mm; }
@@ -24,64 +24,86 @@
   .total td { border-top: 1.2pt solid #1d1d1f; font-weight: 700; padding-top: 2mm; }
   .result td { border-top: 0.8pt solid #1d1d1f; font-weight: 700; font-size: 10.5pt; }
   .warn { margin-top: 3mm; padding: 2mm 3mm; background: #fff4e5; border-left: 2pt solid #c77700; font-size: 8.5pt; }
+  .prev { color: #666; }
+  .small td { font-size: 8.5pt; }
   .note { margin-top: 8mm; font-size: 8pt; color: #555; }
 </style>
 </head>
 <body>
-  <h1>Balans en winst- en verliesrekening {{ year }}</h1>
-  <div class="sub">Balans per {{ as_of }} · resultaat 1 januari t/m {{ as_of }}</div>
+  {% set pl = d.profit_loss %}{% set b = d.balance %}{% set by = d.book_year %}
+  <h1>Fiscaal jaaroverzicht {{ year }}</h1>
+  <div class="sub">Boekjaar {{ dmy(by.start_date) }} t/m {{ dmy(by.end_date) }} · balans per {{ dmy(d.as_of) }}
+    · vergelijkende cijfers {{ dmy(pl.previous.date_from) }} t/m {{ dmy(pl.previous.date_to) }}</div>
   <div class="company">
     {{ company.name }} · {{ company.street }}, {{ company.postal_code }} {{ company.city }}
     {% if company.kvk_number %}· KvK {{ company.kvk_number }}{% endif %}{% if company.vat_number %} · Btw-id {{ company.vat_number }}{% endif %}
   </div>
-  {% if not is_final %}<div class="warn">Het boekjaar {{ year }} is nog niet afgelopen: dit is een tussentijdse stand.</div>{% endif %}
-  {% if not balance.balanced %}<div class="warn">Let op: de balans sluit niet. Controleer de proefbalans.</div>{% endif %}
+  {% if not d.is_final %}<div class="warn">Het boekjaar {{ year }} is nog niet afgelopen: dit is een tussentijdse stand.</div>
+  {% elif not d.closed %}<div class="warn">Het boekjaar {{ year }} is nog niet afgesloten: de cijfers kunnen nog veranderen.</div>{% endif %}
+  {% if not b.balanced %}<div class="warn">Let op: de balans sluit niet. Controleer de proefbalans.</div>{% endif %}
 
-  <h2>Balans per {{ as_of }}</h2>
-  <div class="cols">
-    {% for side, title, total in [(balance.assets, "Activa", balance.total_assets), (balance.liabilities, "Passiva", balance.total_liabilities)] %}
-    <div>
-      <table>
-        <tr><th>{{ title }}</th><th class="num">Bedrag</th></tr>
-        {% for cat in side %}
-          <tr class="cat"><td>{{ cat.category }}</td><td class="num">{{ money(cat.total) }}</td></tr>
-          {% for a in cat.accounts %}
-          <tr class="acc"><td>{% if a.code %}{{ a.code }} {% endif %}{{ a.name }}</td><td class="num">{{ money(a.amount) }}</td></tr>
-          {% endfor %}
-        {% endfor %}
-        <tr class="total"><td>Totaal {{ title | lower }}</td><td class="num">{{ money(total) }}</td></tr>
-      </table>
-    </div>
-    {% endfor %}
-  </div>
-
-  <h2>Winst- en verliesrekening {{ year }}</h2>
-  <table>
-    <tr><th>Omschrijving</th><th class="num">{{ year }}</th></tr>
-    {% for side, title in [("revenue", "Opbrengsten"), ("costs", "Kosten")] %}
-      <tr class="cat"><td>{{ title }}</td><td></td></tr>
-      {% for g in pl.groups if g.side == side %}
-        <tr class="acc"><td>{{ g.category }}</td><td class="num">{{ money(g.total) }}</td></tr>
+  <h2>Balans per {{ dmy(d.as_of) }}</h2>
+  {% for side, title, total, ptotal in [(b.assets, "Activa", b.total_assets, b.previous.total_assets), (b.liabilities, "Passiva", b.total_liabilities, b.previous.total_liabilities)] %}
+  <table style="margin-bottom: 4mm">
+    <tr><th>{{ title }}</th><th class="num">{{ dmy(d.as_of) }}</th><th class="num">{{ dmy(b.previous.as_of) }}</th></tr>
+    {% for cat in side %}
+      <tr class="cat"><td>{{ cat.category }}</td><td class="num">{{ money(cat.total) }}</td><td class="num prev">{{ money(cat.previous_total) }}</td></tr>
+      {% for a in cat.accounts if a.account_id or a.amount or a.previous %}
+      <tr class="acc"><td>{% if a.code %}{{ a.code }} {% endif %}{{ a.name }}</td><td class="num">{{ money(a.amount) }}</td><td class="num prev">{{ money(a.previous) }}</td></tr>
       {% endfor %}
-      <tr class="total"><td>Totaal {{ title | lower }}</td><td class="num">{{ money(pl.revenue if side == "revenue" else pl.costs) }}</td></tr>
     {% endfor %}
-    <tr class="result"><td>{{ "Winst" if pl.result >= 0 else "Verlies" }} {{ year }}</td><td class="num">{{ money(pl.result) }}</td></tr>
-    {% if previous_pl.revenue or previous_pl.costs %}
-    <tr class="acc"><td>Ter vergelijking: resultaat {{ year - 1 }}</td><td class="num">{{ money(previous_pl.result) }}</td></tr>
-    {% endif %}
+    <tr class="total"><td>Totaal {{ title | lower }}</td><td class="num">{{ money(total) }}</td><td class="num">{{ money(ptotal) }}</td></tr>
+  </table>
+  {% endfor %}
+
+  <h2>Winst- en verliesrekening</h2>
+  <table>
+    <tr><th>Omschrijving</th><th class="num">{{ year }}</th><th class="num">Vorig jaar</th></tr>
+    {% for side, title in [("revenue", "Opbrengsten"), ("costs", "Kosten")] %}
+      <tr class="cat"><td>{{ title }}</td><td></td><td></td></tr>
+      {% for g in pl.groups if g.side == side %}
+        <tr class="acc"><td>{{ g.category }}</td><td class="num">{{ money(g.total) }}</td><td class="num prev">{{ money(g.previous_total) }}</td></tr>
+      {% endfor %}
+      <tr class="total"><td>Totaal {{ title | lower }}</td>
+        <td class="num">{{ money(pl.revenue if side == "revenue" else pl.costs) }}</td>
+        <td class="num">{{ money(pl.previous.revenue if side == "revenue" else pl.previous.costs) }}</td></tr>
+    {% endfor %}
+    <tr class="result"><td>{{ "Winst" if pl.result >= 0 else "Verlies" }}</td><td class="num">{{ money(pl.result) }}</td><td class="num">{{ money(pl.previous.result) }}</td></tr>
   </table>
 
   <h2>Specificatie kosten</h2>
   <table>
-    <tr><th>Rekening</th><th class="num">Bedrag</th></tr>
+    <tr><th>Rekening</th><th class="num">{{ year }}</th><th class="num">Vorig jaar</th></tr>
     {% for g in pl.groups if g.side == "costs" %}
-      <tr class="cat"><td>{{ g.category }}</td><td class="num">{{ money(g.total) }}</td></tr>
-      {% for a in g.accounts %}<tr class="acc"><td>{{ a.code }} {{ a.name }}</td><td class="num">{{ money(a.amount) }}</td></tr>{% endfor %}
+      <tr class="cat"><td>{{ g.category }}</td><td class="num">{{ money(g.total) }}</td><td class="num prev">{{ money(g.previous_total) }}</td></tr>
+      {% for a in g.accounts %}<tr class="acc"><td>{{ a.code }} {{ a.name }}</td><td class="num">{{ money(a.amount) }}</td><td class="num prev">{{ money(a.previous) }}</td></tr>{% endfor %}
     {% endfor %}
   </table>
 
+  <h2>Omzetbelasting per tijdvak</h2>
+  <table class="small">
+    <tr><th>Tijdvak</th><th>Status</th><th class="num">Verschuldigd (5a)</th><th class="num">Voorbelasting (5b)</th><th class="num">Saldo</th></tr>
+    {% for p in d.vat.periods %}
+    <tr class="acc"><td>{{ p.label }}</td><td>{{ "aangifte gedaan" if p.status == "filed" else "open" }}</td>
+      <td class="num">{{ money(p["5a"]) }}</td><td class="num">{{ money(p["5b"]) }}</td><td class="num">{{ money(p.total) }}</td></tr>
+    {% endfor %}
+    <tr class="total"><td>Totaal</td><td></td><td class="num">{{ money(d.vat["5a"]) }}</td><td class="num">{{ money(d.vat["5b"]) }}</td><td class="num">{{ money(d.vat.total) }}</td></tr>
+  </table>
+
+  <h2>Debiteuren en crediteuren per {{ dmy(d.as_of) }}</h2>
+  <div class="cols">
+    {% for title, x in [("Debiteuren (te ontvangen)", d.debtors), ("Crediteuren (te betalen)", d.creditors)] %}
+    <div><table class="small">
+      <tr><th>{{ title }}</th><th class="num">Openstaand</th></tr>
+      {% for r in x.relations %}<tr class="acc"><td>{{ r.name }}</td><td class="num">{{ money(r.total) }}</td></tr>{% endfor %}
+      {% if not x.relations %}<tr class="acc"><td>Geen openstaande posten</td><td></td></tr>{% endif %}
+      <tr class="total"><td>Totaal</td><td class="num">{{ money(x.total) }}</td></tr>
+    </table></div>
+    {% endfor %}
+  </div>
+
   <p class="note">Opgesteld uit de administratie van {{ company.name }}. Dit overzicht ondersteunt de aangifte
-  inkomstenbelasting maar is geen fiscaal advies: fiscale correcties (zoals niet-aftrekbare kosten, investeringsaftrek of
-  ondernemersaftrek) zijn hierin niet verwerkt.</p>
+  inkomstenbelasting maar is geen fiscaal advies en geen door een accountant gecontroleerde jaarrekening: fiscale correcties
+  (zoals niet-aftrekbare kosten, investeringsaftrek of ondernemersaftrek) zijn hierin niet verwerkt.</p>
 </body>
 </html>
