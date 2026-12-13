@@ -21,7 +21,7 @@ from app.services.numbering import next_sequence
 PREFIX = {Journal.SALES: "VK", Journal.PURCHASE: "IK", Journal.BANK: "BNK", Journal.CASH: "KAS",
           Journal.MEMORIAL: "MEM", Journal.OPENING: "BEG", Journal.CLOSING: "AFS"}
 
-# Checks other modules can add (phase 5: locked periods). fn(db, entry_date) -> str | None (problem)
+# Checks other modules add (locked book years and VAT periods). fn(db, entry_date, journal, lines) -> str | None
 BEFORE_POST_CHECKS: list = []
 
 
@@ -57,7 +57,7 @@ def post(db: Session, journal: Journal, entry_date: date, description: str, line
          source_type: str | None = None, source_id: int | None = None, relation_id: int | None = None,
          reverses_entry_id: int | None = None) -> JournalEntry:
     for check in BEFORE_POST_CHECKS:
-        problem = check(db, entry_date)
+        problem = check(db, entry_date, journal, lines)
         if problem:
             raise AppError(409, "period_locked", problem)
     lines = _merge([Line(l.account_id, to_money(l.amount), l.description, l.vat_code, l.relation_id) for l in lines])

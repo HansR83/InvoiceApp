@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>{{ title }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 18mm;
+          @bottom-left { content: "{{ company.name }} · {{ title }} · gemaakt op {{ generated }}"; font-size: 7.5pt; color: #666; }
+          @bottom-right { content: "Pagina " counter(page) " van " counter(pages); font-size: 7.5pt; color: #666; } }
+  html { font-family: 'Liberation Sans', Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1d1d1f; line-height: 1.35; }
+  h1 { font-size: 16pt; margin: 0 0 1mm; }
+  h2 { font-size: 12pt; margin: 8mm 0 3mm; border-bottom: 1.2pt solid #1f4e79; padding-bottom: 1mm; color: #1f4e79; }
+  .sub { color: #555; margin-bottom: 6mm; }
+  .company { font-size: 8.5pt; color: #444; margin-bottom: 4mm; }
+  .cols { display: flex; gap: 8mm; }
+  .cols > div { flex: 1; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 1mm 1mm; vertical-align: top; }
+  th { text-align: left; font-size: 8.5pt; color: #555; font-weight: 600; border-bottom: 0.5pt solid #bbb; }
+  .num { text-align: right; white-space: nowrap; }
+  .cat td { font-weight: 600; padding-top: 2.5mm; }
+  .acc td { font-size: 8.8pt; }
+  .acc td:first-child { padding-left: 4mm; color: #444; }
+  .total td { border-top: 1.2pt solid #1d1d1f; font-weight: 700; padding-top: 2mm; }
+  .result td { border-top: 0.8pt solid #1d1d1f; font-weight: 700; font-size: 10.5pt; }
+  .warn { margin-top: 3mm; padding: 2mm 3mm; background: #fff4e5; border-left: 2pt solid #c77700; font-size: 8.5pt; }
+  .prev { color: #666; }
+  .small td { font-size: 8.5pt; }
+  .note { margin-top: 8mm; font-size: 8pt; color: #555; }
+</style>
+</head>
+<body>
+  <h1>{{ title }}</h1>
+  <div class="sub">{{ subtitle }}</div>
+  <div class="company">{{ company.name }}{% if company.kvk_number %} · KvK {{ company.kvk_number }}{% endif %}{% if company.vat_number %} · Btw-id {{ company.vat_number }}{% endif %}</div>
+  <table class="small">
+    <tr>{% for h in head %}<th{% if loop.index0 >= numeric_from %} class="num"{% endif %}>{{ h }}</th>{% endfor %}</tr>
+    {% for r in rows %}
+    <tr class="{{ 'total' if (r[1] or r[0]).startswith('Totaal') or (r[1] or '') == 'Resultaat' else 'acc' }}">
+      {% for c in r %}<td{% if loop.index0 >= numeric_from %} class="num"{% endif %}>{{ c }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="note">Gemaakt op {{ generated }}. Deze rapportage ondersteunt uw administratie maar is geen fiscaal advies.</p>
+</body>
+</html>

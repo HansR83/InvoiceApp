@@ -93,6 +93,10 @@ def book_problems(db: Session, inv: PurchaseInvoice) -> list[str]:
                                 f"({expected}). Controleer de btw-code.")
         if l.item_id and l.quantity is None:
             problems.append(f"Regel {i}: vul het aantal in voor het voorraadartikel.")
+    from app.services.periods import lock_problem  # late import: periods depends on the journal engine
+    locked = lock_problem(db, inv.invoice_date, touches_vat=True, create=False)
+    if locked:
+        problems.append(locked)
     return problems
 
 

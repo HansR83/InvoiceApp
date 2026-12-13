@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Btw-aangifte {{ label }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 18mm;
+          @bottom-left { content: "{{ company.name }} · Btw-aangifte {{ label }} · gemaakt op {{ generated }}"; font-size: 7.5pt; color: #666; }
+          @bottom-right { content: "Pagina " counter(page) " van " counter(pages); font-size: 7.5pt; color: #666; } }
+  html { font-family: 'Liberation Sans', Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1d1d1f; line-height: 1.35; }
+  h1 { font-size: 16pt; margin: 0 0 1mm; }
+  h2 { font-size: 12pt; margin: 8mm 0 3mm; border-bottom: 1.2pt solid #1f4e79; padding-bottom: 1mm; color: #1f4e79; }
+  .sub { color: #555; margin-bottom: 6mm; }
+  .company { font-size: 8.5pt; color: #444; margin-bottom: 4mm; }
+  .cols { display: flex; gap: 8mm; }
+  .cols > div { flex: 1; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 1mm 1mm; vertical-align: top; }
+  th { text-align: left; font-size: 8.5pt; color: #555; font-weight: 600; border-bottom: 0.5pt solid #bbb; }
+  .num { text-align: right; white-space: nowrap; }
+  .cat td { font-weight: 600; padding-top: 2.5mm; }
+  .acc td { font-size: 8.8pt; }
+  .acc td:first-child { padding-left: 4mm; color: #444; }
+  .total td { border-top: 1.2pt solid #1d1d1f; font-weight: 700; padding-top: 2mm; }
+  .result td { border-top: 0.8pt solid #1d1d1f; font-weight: 700; font-size: 10.5pt; }
+  .warn { margin-top: 3mm; padding: 2mm 3mm; background: #fff4e5; border-left: 2pt solid #c77700; font-size: 8.5pt; }
+  .prev { color: #666; }
+  .small td { font-size: 8.5pt; }
+  .note { margin-top: 8mm; font-size: 8pt; color: #555; }
+  .sec td { background: #eef3f8; font-weight: 700; color: #1f4e79; padding-top: 2mm; }
+  .code { width: 10mm; font-weight: 700; }
+  .box { border: 0.6pt solid #999; text-align: right; padding: 1mm 2mm; white-space: nowrap; width: 28mm; }
+  .exact { color: #777; font-size: 7.8pt; text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <h1>Overzicht btw-aangifte</h1>
+  <div class="sub">Tijdvak {{ label }} ({{ dmy(d.date_from) }} t/m {{ dmy(d.date_to) }})</div>
+  <div class="company">{{ company.name }}{% if company.vat_number %} · Btw-id {{ company.vat_number }}{% endif %}{% if company.kvk_number %} · KvK {{ company.kvk_number }}{% endif %}</div>
+  {% if not d.ledger.matches %}<div class="warn">Let op: de aangifte wijkt af van de btw-rekeningen in het grootboek
+    (grootboek 5a {{ money(d.ledger["5a"]) }}, 5b {{ money(d.ledger["5b"]) }}). Controleer de boekingen.</div>{% endif %}
+  <table>
+    <tr><th></th><th>Omschrijving</th><th class="num">Bedrag waarover omzetbelasting wordt berekend</th><th class="num">Omzetbelasting</th></tr>
+    {% set ns = namespace(sec="") %}
+    {% for r in d.rubrieken %}
+      {% if r.section != ns.sec %}{% set ns.sec = r.section %}<tr class="sec"><td>{{ r.section }}</td><td colspan="3">{{ d.sections[r.section] }}</td></tr>{% endif %}
+      <tr>
+        <td class="code">{{ r.code }}</td><td>{{ r.label }}</td>
+        <td><div class="box">€ {{ "{:,}".format(r.net_rounded|int).replace(",", ".") }}</div><div class="exact">{{ money(r.net) }}</div></td>
+        <td>{% if r.has_vat %}<div class="box">€ {{ "{:,}".format(r.vat_rounded|int).replace(",", ".") }}</div><div class="exact">{{ money(r.vat) }}</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    <tr class="sec"><td>5</td><td colspan="3">{{ d.sections["5"] }}</td></tr>
+    {% if d.corrections_5a.vat %}<tr><td></td><td>Correcties via memoriaal (in 5a)</td><td></td><td class="exact">{{ money(d.corrections_5a.vat) }}</td></tr>{% endif %}
+    {% for code, label, key in [("5a", "Verschuldigde omzetbelasting (rubrieken 1a t/m 4b)", "5a"), ("5b", "Voorbelasting", "5b"), ("5c", "Subtotaal (rubriek 5a min 5b)", "5c")] %}
+    <tr><td class="code">{{ code }}</td><td>{{ label }}</td><td></td>
+      <td><div class="box">€ {{ "{:,}".format(d[key ~ "_rounded"]|int).replace(",", ".") }}</div><div class="exact">{{ money(d[key]) }}</div></td></tr>
+    {% endfor %}
+    <tr class="result"><td></td><td>{{ "Totaal te betalen" if d.total_rounded >= 0 else "Totaal terug te vragen" }}</td><td></td>
+      <td class="num">€ {{ "{:,}".format((d.total_rounded|abs)|int).replace(",", ".") }}</td></tr>
+  </table>
+  {% if d.kor_invoices %}<p class="note">{{ d.kor_invoices }} factuur/facturen onder de KOR zijn niet meegeteld.</p>{% endif %}
+  <p class="note">Bedragen in de vakken zijn afgerond op hele euro's in uw voordeel (omzet en verschuldigde btw naar beneden,
+    voorbelasting naar boven); daaronder staat het exacte bedrag. Dit overzicht wordt niet automatisch ingediend: neem de
+    bedragen over in Mijn Belastingdienst Zakelijk. Het is geen fiscaal advies.</p>
+</body>
+</html>

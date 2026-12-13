@@ -13,8 +13,10 @@ from app.core.validation import validation_handler
 from app.db import get_db
 from app.deps import require_admin
 import app.services.journal_hooks  # noqa: F401  (books sales/purchase documents and payments)
+import app.services.periods  # noqa: F401  (period locks for book years and VAT periods)
 import app.services.sales_hooks  # noqa: F401  (registers CRM timeline/balance providers)
 import app.services.purchase_hooks  # noqa: F401  (registers CRM timeline/balance providers)
+from app.routers import periods as periods_router
 from app.routers import (
     audit_log, auth, invoices, items, journal, ledger, purchases, relations, reports, settings, templates, users, vat,
 )
@@ -83,6 +85,7 @@ def create_app() -> FastAPI:
     api.include_router(purchases.router)
     api.include_router(journal.router)
     api.include_router(reports.router)
+    api.include_router(periods_router.router)
     app.include_router(api)
     return app
 
